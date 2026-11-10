@@ -78,9 +78,9 @@
   loop: "{{ linux_sysctl_config_dropin_files }}"
   when: linux_sysctl_config_dropin_files | length > 0
 
-- name: Schedule reboot if explicitly required
+- name: Trigger reboot if explicitly required
   ansible.builtin.debug:
-    msg: "Variable 'linux_force_reboot' is set to 'true', scheduling reboot"
+    msg: "Variable 'linux_force_reboot' is set to 'true': notify Reboot handler"
   changed_when: true
   notify: Reboot
   when: linux_force_reboot | bool

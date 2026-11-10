@@ -2,14 +2,21 @@
 
 - name: "Remove snapd: get list of installed snaps"
   ansible.builtin.shell: |
-    snap list | awk 'NR>1 && NF>0 {print $1}'
-  register: snap_list_cmd
+    snap list | awk '$1 !~ /^(Name|core|snap)/ {print $1}'
+  register: regular_snaps
 
-- name: "Remove snapd: remove installed snaps"
+- name: "Remove: snapd: get list of base snaps"
+  ansible.builtin.shell: |
+    snap list | awk '$1 ~ /^(core|snap)/ {print $1}'
+  register: base_snaps
+
+- name: "Remove snapd: remove all the installed snaps"
   ansible.builtin.shell: |
     snap remove --purge {{ item }}
-  loop: "{{ snap_list_cmd.stdout_lines }}"
-  when: snap_list_cmd.stdout_lines | length > 0
+  loop: "{{ regular_snaps.stdout_lines | union(base_snaps.stdout_lines) }}"
+  when: >-
+    (regular_snaps.stdout_lines | length > 0) or
+    (base_snaps.stdout_lines | length > 0)
 
 - name: "Remove snapd: stop, disable and mask systemd service for snapd"
   ansible.builtin.systemd_service:
