@@ -4,7 +4,7 @@
   ansible.builtin.set_fact:
     part_table_type: "{{ disk.part_table_type | default('gpt') }}"
 
-- name: "Disks: check mandatory fields"
+- name: "Disks: assert mandatory fields"
   ansible.builtin.assert:
     that:
       - disk.device is defined
@@ -14,10 +14,16 @@
       - disk.partitions | length > 0
     quiet: true
 
-- name: "Disks: check if device is attached to the host"
+- name: "Disks: retrieve device status"
   ansible.builtin.stat:
     path: "{{ disk.device }}"
   register: check_device
+
+- name: "Disks: check if device is attached to the host"
+  ansible.builtin.assert:
+    that: check_device.stat.exists
+    fail_msg: "Error: {{ disk.device }} is not attached to the host. Partitions cannot be configured."
+    quiet: true
 
 - name: "Disks: include partitions tasks"
   ansible.builtin.include_tasks: partitions.yml

@@ -15,7 +15,7 @@ linux_optional_storage_packages: [btrfs-progs, dosfstools]
 linux_supported_partition_table_types: [gpt, msdos]
 
 # List of supported filesystem types.
-linux_supported_filesystem_types: [btrfs, ext2, ext4, vfat]
+linux_supported_filesystem_types: [none, btrfs, ext2, ext4, vfat]
 
 # Default location of SSH server configuration file.
 linux_sshd_default_config_file: /etc/ssh/sshd_config

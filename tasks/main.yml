@@ -53,6 +53,16 @@
     loop_var: disk
   when: linux_disks | length > 0
 
+- name: Manage directories on the filesystem
+  ansible.builtin.file:
+    path: "{{ item.path | default(item) }}"
+    owner: "{{ item.owner | default(omit) }}"
+    group: "{{ item.group | default(omit) }}"
+    mode: "{{ item.mode | default(omit) }}"
+    state: "{{ item.state | default('directory') }}"
+    recurse: "{{ item.state | default(omit) }}"
+  loop: "{{ linux_directories }}"
+
 - name: Include tasks to disable swap space
   ansible.builtin.include_tasks: disable_swap.yml
   when: linux_disable_swap
@@ -71,6 +81,7 @@
     state: present
     sysctl_file: "{{ linux_sysctl_default_config_file }}"
   with_dict: "{{ linux_sysctl_params }}"
+  notify: Reload sysctl
   when: linux_sysctl_params | length > 0
 
 - name: Include tasks to manage custom sysctl dropin files

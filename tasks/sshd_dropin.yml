@@ -1,8 +1,8 @@
 ---
 
-- name: "sshd dropin: setup remove flag"
+- name: "sshd dropin: setup flags"
   ansible.builtin.set_fact:
-    remove_file: "{{ true if (item.state is defined) and (item.state == 'absent') else false }}"
+    remove_file: "{{ (item.state is defined and item.state == 'absent') }}"
 
 - name: "sshd dropin: remove dropin file"
   ansible.builtin.file:

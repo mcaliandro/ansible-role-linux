@@ -29,6 +29,10 @@ linux_sshd_config_dropin_files: []
 # of partitions to be created, formatted and mounted on the host.
 linux_disks: []
 
+# Specify the list of empty directories to be created on the host's filesystem.
+# To remove an existing directory, use the field `state=absent`.
+linux_directories: []
+
 # Whether to disable swap space or not.
 # NOTE: when `true` and swap file is not configured yet, the tasks for
 #       configuring a swap file will be skipped.

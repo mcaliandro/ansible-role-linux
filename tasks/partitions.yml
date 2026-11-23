@@ -1,10 +1,6 @@
 ---
 
-- name: "Partitions: setup automount flag"
-  ansible.builtin.set_fact:
-    automount_flag: "{{ part.automount | default(true) }}"
-
-- name: "Partitions: check mandatory fields"
+- name: "Partitions: assert mandatory fields"
   ansible.builtin.assert:
     that:
       - part.name is defined
@@ -15,10 +11,16 @@
       - part.fs_type in linux_supported_filesystem_types
     quiet: true
 
-- name: "Partitions: check mount path if automount flag is true"
+- name: "Partitions: setup flags"
+  ansible.builtin.set_fact:
+    create_filesystem: "{{ (part.fs_type != 'none') }}"
+
+- name: "Partitions: assert mount point"
   ansible.builtin.assert:
-    that: part.mount_path is defined
-  when: automount_flag
+    that: part.mount_point is defined
+  when:
+    - create_filesystem
+    - part.automount | default(true)
 
 - name: "Partitions: create new partition"
   community.general.parted:
@@ -35,12 +37,15 @@
     label: "{{ part.name }}"
     fstype: "{{ part.fs_type }}"
     opts: "{{ part.fs_opts | default(omit) }}"
+  when: create_filesystem
 
 - name: "Partitions: automount using fstab"
   ansible.posix.mount:
-    path: "{{ part.mount_path }}"
+    path: "{{ part.mount_point }}"
     src: "{{ device }}{{ part.number }}"
     fstype: "{{ part.fs_type }}"
     opts: "{{ part.mount_opts | default('defaults') }}"
     state: mounted
-  when: automount_flag
+  when: 
+    - create_filesystem
+    - part.automount | default(true)
