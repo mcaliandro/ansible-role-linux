@@ -15,14 +15,21 @@ This role provides a generic management of Linux hosts. Here, a list of supporte
 Requirements
 ------------
 
+See `requirements.yml`.
+
 From collection [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html), version 2.2.2:
 - [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to configure mount points in `fstab`;
-- [sysctl](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/sysctl_module.html) module to manage the kernel paramaters.
+- [sysctl](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/sysctl_module.html) module to manage the kernel parameters.
 
 From collection [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html), version 13.4.0:
 - [filesystem](https://docs.ansible.com/projects/ansible/latest/collections/community/general/filesystem_module.html) module to create filesystems;
 - [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module to manage kernel modules;
 - [parted](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html) to create partitions using `parted`.
+
+To install them:
+```shell
+ansible-galaxy collection install -r requirements.yml
+```
 
 
 Role Variables
@@ -39,7 +46,7 @@ linux_force_reboot: false
 
 ### Setup hostname
 Setup `linux_hostname` variable to configure the hostname on the host.
-By default, the variable is set to "empty", so the roles does not try to change the hostname currently set on the host.
+By default, the variable is set to "empty", so the role does not try to change the hostname currently set on the host.
 ```yaml
 linux_hostname: ""
 ```
@@ -97,7 +104,7 @@ linux_sshd_config_dropin_files:
 
 ### Manage storage: disks and partitions
 Use the `linux_disks` list to specify the partitioning structure to be applied on each attached disk.
-This role these modules:
+This role needs these modules:
 - [community.general.parted](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html) to configure partitions using `parted`;
 - [community.general.filesystem](https://docs.ansible.com/projects/ansible/latest/collections/community/general/filesystem_module.html) to make filesystems;
 - [ansible.posix.mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) to configure mount points with `fstab`.
@@ -105,7 +112,7 @@ This role these modules:
 This example reports the complete list of mandatory and optional fields:
 ```yaml
 linux_disks:
-  - device: /dev/sdb  
+  - device: /dev/sdb
     part_table_type: gpt
     partitions:
       - name: data
@@ -129,7 +136,7 @@ For each *partitions* entry:
 - `number` (mandatory): the number of partition device (must be incremental in case of multiple partitions on the disk);
 - `start` (optional): see `community.general.parted` module's parameter [part_start](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html#parameter-part_start);
 - `end` (optional): see `community.general.parted` module's parameter [part_end](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html#parameter-part_end);
-- `fs_type` (mandatory): which filesystem type the partition must be formatted with, accepted values: `none`, `btrfs`, `ext2`, `ext4`, `vfat` (see the variable `linux_supported_partition_filesystems` defined in `vars/main.yml`);
+- `fs_type` (mandatory): which filesystem type the partition must be formatted with, accepted values: `none`, `btrfs`, `ext2`, `ext4`, `vfat` (see the variable `linux_supported_filesystem_types` defined in `vars/main.yml`);
 - `fs_opts` (optional): the options to be passed to `mkfs` command;
 - `automount` (optional): whether to add an entry in fstab (`automount=true`, default) or not (`automount=false`);
 - `mount_point` (required if `automount=true`): the mount point of the partition in fstab;
@@ -152,7 +159,7 @@ linux_disks:
 
 ### Manage directories
 Use the `linux_directories` list to specify the directories to be created and managed on the host's filesystem.
-The role uses [ansible.builtin.file](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html) module to manage directories. 
+The role uses [ansible.builtin.file](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html) module to manage directories.
 
 This example shows how to create two distinct folders using `file` module's defaults:
 ```yaml
@@ -170,7 +177,7 @@ Here, a list of the exposed parameters:
 - [recurse](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-recurse);
 - [state](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-state): whether the directory should be created (`state=directory`, default) or removed (`state=absent`).
 
-In this example, `/mnt/volume/shared` directory is created or changed by assinging `root` ownership and `0777` permissions:
+In this example, `/mnt/volume/shared` directory is created or changed by assigning `root` ownership and `0777` permissions:
 ```yaml
 linux_directories:
   - path: /mnt/volume/shared
@@ -239,7 +246,7 @@ linux_modprobe_load:
     params: "SPACE_SEPARATED_PARAMS"
 ```
 
-Use the list `linux_modprobe_blacklist` to specify the kernel modules to be loaded on the host.
+Use the list `linux_modprobe_blacklist` to specify the kernel modules to be blacklisted on the host.
 
 For example:
 ```yaml
@@ -259,7 +266,7 @@ linux_sysctl_params:
   net.ipv6.conf.all.forwarding: "1"
 ```
 
-If your prefer to upload custom `sysctl` dropin files to the remote host, specify them using the list `linux_sysctl_config_dropin_files`.
+If you prefer to upload custom `sysctl` dropin files to the remote host, specify them using the list `linux_sysctl_config_dropin_files`.
 You can store your dropin files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
 Dropin files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
 
@@ -298,9 +305,10 @@ Compatibility
 -------------
 
 This role has been tested on these Linux distributions:
-- Ubuntu Server LTS 22.04
-- Ubuntu Server LTS 24.04
-- Ubuntu Server LTS 26.04
+- Debian 12/13
+- Ubuntu 22.04/24.04/26.04
+
+The RedHat family is compatible but untested.
 
 
 License

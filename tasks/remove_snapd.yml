@@ -2,12 +2,20 @@
 
 - name: "Remove snapd: get list of installed snaps"
   ansible.builtin.shell: |
+    set -o pipefail
     snap list | awk '$1 !~ /^(Name|core|snap)/ {print $1}'
+  args:
+    executable: /bin/bash
+  changed_when: false
   register: regular_snaps
 
-- name: "Remove: snapd: get list of base snaps"
+- name: "Remove snapd: get list of base snaps"
   ansible.builtin.shell: |
+    set -o pipefail
     snap list | awk '$1 ~ /^(core|snap)/ {print $1}'
+  args:
+    executable: /bin/bash
+  changed_when: false
   register: base_snaps
 
 - name: "Remove snapd: remove all the installed snaps"
@@ -40,6 +48,9 @@
       Package: snapd
       Pin: release a=*
       Pin-Priority: -1000
+    owner: root
+    group: root
+    mode: "0644"
 
 - name: "Remove snapd: prune snapd directories"
   ansible.builtin.file:

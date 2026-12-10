@@ -1,23 +1,45 @@
 ---
 
-- name: "Partitions: assert mandatory fields"
+- name: "Partitions: assert mandatory field 'name'"
   ansible.builtin.assert:
     that:
       - part.name is defined
-      - part.name is regex('^[a-zA-Z0-9-]+$')
+      - part.name is regex(match_regex)
+    fail_msg: |
+      Error: 'name' is not defined or does not match the regex '{{ match_regex }}'.
+    quiet: true
+  vars:
+    match_regex: "^[a-zA-Z0-9-]+$"
+
+- name: "Partitions: assert mandatory field 'number'"
+  ansible.builtin.assert:
+    that:
       - part.number is defined
-      - part.number is regex('^\d$')
+      - part.number is regex('^[1-9]$')
+    fail_msg: |
+      Error: 'number' is not defined or is not a positive integer value between 1 and 9.
+    quiet: true
+
+- name: "Partitions: assert mandatory field 'fs_type'"
+  ansible.builtin.assert:
+    that:
       - part.fs_type is defined
       - part.fs_type in linux_supported_filesystem_types
+    fail_msg: |
+      Error: 'fs_type' is not defined or not initialized with a valid value.
+      Supported values are: {{ linux_supported_filesystem_types | join(', ') }}.
     quiet: true
 
 - name: "Partitions: setup flags"
   ansible.builtin.set_fact:
     create_filesystem: "{{ (part.fs_type != 'none') }}"
 
-- name: "Partitions: assert mount point"
+- name: "Partitions: assert field 'mount_point'"
   ansible.builtin.assert:
     that: part.mount_point is defined
+    fail_msg: |
+      Error: 'mount_point' is not defined but it is required when 'automount' is true and 'fs_type' is not 'none'.
+    quiet: true
   when:
     - create_filesystem
     - part.automount | default(true)
@@ -46,6 +68,6 @@
     fstype: "{{ part.fs_type }}"
     opts: "{{ part.mount_opts | default('defaults') }}"
     state: mounted
-  when: 
+  when:
     - create_filesystem
     - part.automount | default(true)

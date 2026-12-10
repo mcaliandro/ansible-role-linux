@@ -60,7 +60,7 @@
     group: "{{ item.group | default(omit) }}"
     mode: "{{ item.mode | default(omit) }}"
     state: "{{ item.state | default('directory') }}"
-    recurse: "{{ item.state | default(omit) }}"
+    recurse: "{{ item.recurse | default(omit) }}"
   loop: "{{ linux_directories }}"
 
 - name: Include tasks to disable swap space

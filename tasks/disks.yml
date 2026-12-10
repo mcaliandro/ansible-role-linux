@@ -4,14 +4,32 @@
   ansible.builtin.set_fact:
     part_table_type: "{{ disk.part_table_type | default('gpt') }}"
 
-- name: "Disks: assert mandatory fields"
+- name: "Disks: assert mandatory field 'device'"
   ansible.builtin.assert:
     that:
       - disk.device is defined
-      - disk.device is regex('^/dev/[hsv]{1}d[a-z]{1}$')
-      - part_table_type in linux_supported_partition_table_types
+      - disk.device is regex(match_regex)
+    fail_msg: |
+      Error: 'device' field is not defined or its value does not match the regex '{{ match_regex }}'.
+    quiet: true
+  vars:
+    match_regex: "^/dev/[hsv]{1}d[a-z]{1}$"
+
+- name: "Disks: assert mandatory field 'part_table_type'"
+  ansible.builtin.assert:
+    that: part_table_type in linux_supported_partition_table_types
+    fail_msg: |
+      Error: 'part_table_type' is initialized with an invalid value '{{ part_table_type }}'.
+      Supported values are: {{ linux_supported_partition_table_types | join(', ') }}.
+    quiet: true
+
+- name: "Disks: assert mandatory field 'partitions' (list)"
+  ansible.builtin.assert:
+    that:
       - disk.partitions is defined
       - disk.partitions | length > 0
+    fail_msg: |
+      Error: 'partitions' list is empty or not defined but it is required.
     quiet: true
 
 - name: "Disks: retrieve device status"
@@ -22,7 +40,8 @@
 - name: "Disks: check if device is attached to the host"
   ansible.builtin.assert:
     that: check_device.stat.exists
-    fail_msg: "Error: {{ disk.device }} is not attached to the host. Partitions cannot be configured."
+    fail_msg: |
+      Error: {{ disk.device }} is not attached to the host. Partitions cannot be configured.
     quiet: true
 
 - name: "Disks: include partitions tasks"

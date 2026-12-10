@@ -1,20 +1,20 @@
 ---
 
-- name: "sshd dropin: setup flags"
+- name: "SSH daemon dropin: setup flags"
   ansible.builtin.set_fact:
     remove_file: "{{ (item.state is defined and item.state == 'absent') }}"
 
-- name: "sshd dropin: remove dropin file"
+- name: "SSH daemon dropin: remove dropin file"
   ansible.builtin.file:
     path: "/etc/ssh/sshd_config.d/{{ item.file | basename }}"
     state: absent
   notify: Restart SSH
   when: remove_file
 
-- name: "sshd dropin: upload dropin file"
+- name: "SSH daemon dropin: upload dropin file"
   ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "/etc/ssh/sshd_config.d/{{ item | basename }}"
+    src: "{{ item.file | default(item) }}"
+    dest: "/etc/ssh/sshd_config.d/{{ item.file | default(item) | basename }}"
     owner: root
     group: root
     mode: "0644"

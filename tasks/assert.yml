@@ -37,4 +37,6 @@
       - "Warning: {{ item }} package is not installed, it is optional but may be required by storage configuration tasks."
       - "Tip: you can use the role's variable 'linux_packages' to add '{{ item }}' to the list of packages to be installed."
   loop: "{{ linux_optional_storage_packages }}"
-  when: linux_disks | length > 0
+  when:
+    - linux_disks | length > 0
+    - item not in ansible_facts.packages

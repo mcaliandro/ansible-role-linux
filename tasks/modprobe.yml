@@ -17,7 +17,7 @@
         dest: /etc/modprobe.d/ansible_blacklist.conf
         owner: root
         group: root
-        mode: "0600"
+        mode: "0644"
 
     - name: "Modprobe: unload blacklisted modules"
       community.general.modprobe:
@@ -27,3 +27,9 @@
       loop: "{{ linux_modprobe_blacklist }}"
       notify: Reboot
   when: linux_modprobe_blacklist | length > 0
+
+- name: "Modprobe: remove blacklist configuration file"
+  ansible.builtin.file:
+    path: /etc/modprobe.d/ansible_blacklist.conf
+    state: absent
+  when: linux_modprobe_blacklist | length == 0

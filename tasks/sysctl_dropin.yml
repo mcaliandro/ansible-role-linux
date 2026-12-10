@@ -1,20 +1,20 @@
 ---
 
-- name: "sysctl dropin: setup flags"
+- name: "Sysctl dropin: setup flags"
   ansible.builtin.set_fact:
     remove_file: "{{ (item.state is defined and item.state == 'absent') }}"
 
-- name: "sysctl dropin: remove dropin file"
+- name: "Sysctl dropin: remove dropin file"
   ansible.builtin.file:
     path: "/etc/sysctl.d/{{ item.file | basename }}"
     state: absent
   notify: Reload sysctl
   when: remove_file
 
-- name: "sysctl dropin: upload dropin file"
+- name: "Sysctl dropin: upload dropin file"
   ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "/etc/sysctl.d/{{ item | basename }}"
+    src: "{{ item.file | default(item) }}"
+    dest: "/etc/sysctl.d/{{ item.file | default(item) | basename }}"
     owner: root
     group: root
     mode: "0644"
