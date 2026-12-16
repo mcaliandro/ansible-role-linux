@@ -1,0 +1,5 @@
+# Molecule inventories: local test VMs created by OpenTofu, not committed.
+molecule/*/inventory.yml
+
+# Molecule logs (ansible.cfg log_path in molecule/<scenario>/molecule.yml).
+molecule/*/molecule.log

@@ -1,0 +1,60 @@
+---
+# Apply the role's storage management (linux_disks) on the two extra disks.
+# verify.yml checks the same values, disk by disk: keep them in sync.
+#
+# Assumption (ticket 06): the extra disks appear in the guest as /dev/sdb
+# and /dev/sdc (root disk on /dev/sda). The kernel doesn't guarantee it.
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    # --- Packages -----------------------------------------------------------
+    # parted and e2fsprogs are required by the role when linux_disks is set
+    # (it asserts them); btrfs-progs and dosfstools are needed for btrfs/vfat.
+    linux_packages:
+      - parted
+      - e2fsprogs
+      - btrfs-progs
+      - dosfstools
+
+    # --- Disks --------------------------------------------------------------
+    linux_disks:
+      # GPT, two filesystems, both mounted
+      - device: /dev/sdb
+        part_table_type: gpt
+        partitions:
+          - name: data
+            number: 1
+            start: 0%
+            end: 50%
+            fs_type: ext4
+            mount_point: /mnt/data
+
+          - name: logs
+            number: 2
+            start: 50%
+            end: 100%
+            fs_type: btrfs
+            mount_point: /mnt/logs
+
+      # msdos, one vfat filesystem mounted and one raw partition (no filesystem)
+      - device: /dev/sdc
+        part_table_type: msdos
+        partitions:
+          - name: share
+            number: 1
+            start: 0%
+            end: 50%
+            fs_type: vfat
+            mount_point: /mnt/share
+
+          - name: raw
+            number: 2
+            start: 50%
+            end: 100%
+            fs_type: none
+
+  roles:
+    - role: mcaliandro.linux
