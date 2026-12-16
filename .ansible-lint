@@ -1,0 +1,17 @@
+---
+# Shared ansible-lint configuration for the mcaliandro.* roles.
+# Keep it identical in every role: change a rule here and copy the file to all
+# roles, with a comment explaining why. No per-role skip_list or warn_list;
+# use '# noqa: <rule>' only with a reason next to it.
+# Files ignored by git (Molecule inventories and logs) are skipped automatically.
+
+# Strictest profile short of 'shared' (no Galaxy publishing requirements).
+profile: production
+
+exclude_paths:
+  # Local review tracker (tickets, research notes): not role code.
+  - .scratch/
+
+# Don't install the collections from requirements.yml at lint time: use the
+# ones already installed locally (no network, no changes to the collection path).
+offline: true
