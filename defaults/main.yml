@@ -25,10 +25,6 @@ linux_sshd_config: {}
 # To remove dropin files from the remote host, use the field `state=absent`.
 linux_sshd_config_dropin_files: []
 
-# Specify the storage configuration: for each attached disk provide the list
-# of partitions to be created, formatted and mounted on the host.
-linux_disks: []
-
 # Specify the list of empty directories to be created on the host's filesystem.
 # To remove an existing directory, use the field `state=absent`.
 linux_directories: []

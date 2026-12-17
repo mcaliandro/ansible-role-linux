@@ -45,14 +45,6 @@
   loop: "{{ linux_sshd_config_dropin_files }}"
   when: linux_sshd_config_dropin_files | length > 0
 
-- name: Include tasks to configure disks and partitions
-  ansible.builtin.include_tasks: disks.yml
-  loop: "{{ linux_disks }}"
-  loop_control:
-    label: "{{ disk.device }}"
-    loop_var: disk
-  when: linux_disks | length > 0
-
 - name: Manage directories on the filesystem
   ansible.builtin.file:
     path: "{{ item.path | default(item) }}"

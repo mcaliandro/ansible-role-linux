@@ -4,7 +4,6 @@ Ansible role for Linux hosts
 This role provides a generic management of Linux hosts. Here, a list of supported actions:
 - setup a hostname;
 - installation and removal of packages;
-- create partitions using `parted`, make filesystems, and setup automount using `fstab`;
 - create or remove directories;
 - disable active swaps;
 - create and configure swap file;
@@ -18,13 +17,11 @@ Requirements
 See `requirements.yml`.
 
 From collection [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html), version 2.2.2:
-- [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to configure mount points in `fstab`;
+- [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to add the swap file to `fstab`;
 - [sysctl](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/sysctl_module.html) module to manage the kernel parameters.
 
 From collection [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html), version 13.4.0:
-- [filesystem](https://docs.ansible.com/projects/ansible/latest/collections/community/general/filesystem_module.html) module to create filesystems;
-- [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module to manage kernel modules;
-- [parted](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html) to create partitions using `parted`.
+- [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module to manage kernel modules.
 
 To install them:
 ```shell
@@ -100,61 +97,6 @@ linux_sshd_config_dropin_files:
   - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/00-override.conf"
   - file: "50-cloud-init.conf"
     state: absent
-```
-
-### Manage storage: disks and partitions
-Use the `linux_disks` list to specify the partitioning structure to be applied on each attached disk.
-This role needs these modules:
-- [community.general.parted](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html) to configure partitions using `parted`;
-- [community.general.filesystem](https://docs.ansible.com/projects/ansible/latest/collections/community/general/filesystem_module.html) to make filesystems;
-- [ansible.posix.mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) to configure mount points with `fstab`.
-
-This example reports the complete list of mandatory and optional fields:
-```yaml
-linux_disks:
-  - device: /dev/sdb
-    part_table_type: gpt
-    partitions:
-      - name: data
-        number: 1
-        start: 0%
-        end: 100%
-        fs_type: ext4
-        fs_opts: -b 2048
-        automount: true
-        mount_point: /mnt/data
-        mount_opts: defaults
-```
-
-For each *linux_disks* entry:
-- `device` (mandatory): the path of the device attached to the host, for example `/dev/sdb`;
-- `part_table_type` (optional): the type of partition table used on the disk, accepted values: `gpt` (default), `msdos` (see the variable `linux_supported_partition_table_types` defined in `vars/main.yml`);
-- `partitions` (mandatory): the list of partitions to create on the disk.
-
-For each *partitions* entry:
-- `name` (mandatory): the name to apply as label of the filesystem, for example `volume`;
-- `number` (mandatory): the number of partition device (must be incremental in case of multiple partitions on the disk);
-- `start` (optional): see `community.general.parted` module's parameter [part_start](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html#parameter-part_start);
-- `end` (optional): see `community.general.parted` module's parameter [part_end](https://docs.ansible.com/projects/ansible/latest/collections/community/general/parted_module.html#parameter-part_end);
-- `fs_type` (mandatory): which filesystem type the partition must be formatted with, accepted values: `none`, `btrfs`, `ext2`, `ext4`, `vfat` (see the variable `linux_supported_filesystem_types` defined in `vars/main.yml`);
-- `fs_opts` (optional): the options to be passed to `mkfs` command;
-- `automount` (optional): whether to add an entry in fstab (`automount=true`, default) or not (`automount=false`);
-- `mount_point` (required if `automount=true`): the mount point of the partition in fstab;
-- `mount_opts` (optional): pass the list of comma-separated mount options to fstab.
-
-**NOTES**:
-- When `fs_type=none`, the role creates a partition without formatting it and, consequently, `fs_opts`, `automount`, `mount_point` and `mount_opts` options do not have any effect.
-- If `mount_point` specifies a path that is not present on the filesystem, the module `ansible.posix.mount` will create it.
-
-A minimum required configuration is the following:
-```yaml
-linux_disks:
-  - device: /dev/sdb
-    partitions:
-      - name: data
-        number: 1
-        fs_type: ext4
-        mount_point: /mnt/data
 ```
 
 ### Manage directories
