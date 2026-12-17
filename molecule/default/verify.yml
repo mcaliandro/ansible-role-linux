@@ -1,0 +1,73 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Collect installed packages
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Packages are installed/removed
+      ansible.builtin.assert:
+        that:
+          - "'tree' in ansible_facts.packages"
+          - "'nano' not in ansible_facts.packages"
+
+    - name: Read hostname
+      ansible.builtin.command: hostname
+      changed_when: false
+      register: hostname_cmd
+
+    - name: Hostname is set
+      ansible.builtin.assert:
+        that: hostname_cmd.stdout == "molecule-test"
+
+    - name: Read effective sshd configuration
+      ansible.builtin.command: sshd -T
+      changed_when: false
+      register: sshd_t
+
+    - name: Sshd settings from sshd_config and drop-in are effective
+      ansible.builtin.assert:
+        that:
+          - "'x11forwarding no' in sshd_t.stdout_lines"
+          - "'maxauthtries 4' in sshd_t.stdout_lines"
+          - "'clientaliveinterval 300' in sshd_t.stdout_lines"
+
+    - name: Read loaded modules
+      ansible.builtin.command: lsmod
+      changed_when: false
+      register: lsmod
+
+    - name: Read modprobe blacklist
+      ansible.builtin.slurp:
+        src: /etc/modprobe.d/ansible_blacklist.conf
+      register: blacklist
+
+    - name: Read modules-load.d entry
+      ansible.builtin.stat:
+        path: /etc/modules-load.d/br_netfilter.conf
+      register: modules_load
+
+    - name: Kernel modules are loaded/blacklisted
+      ansible.builtin.assert:
+        that:
+          - lsmod.stdout is search('^br_netfilter\\s', multiline=True)
+          - modules_load.stat.exists
+          - lsmod.stdout is not search('^pcspkr\\s', multiline=True)
+          - blacklist.content | b64decode is search('^blacklist pcspkr$', multiline=True)
+
+    - name: Read sysctl values
+      ansible.builtin.command: sysctl -n {{ item }}
+      loop: [vm.swappiness, net.ipv4.ip_forward, net.ipv4.tcp_keepalive_time]
+      changed_when: false
+      register: sysctl_cmd
+
+    - name: Sysctl values from sysctl.conf and drop-in are effective
+      ansible.builtin.assert:
+        that:
+          - sysctl_cmd.results[0].stdout == "10"
+          - sysctl_cmd.results[1].stdout == "1"
+          - sysctl_cmd.results[2].stdout == "600"

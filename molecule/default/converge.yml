@@ -1,0 +1,35 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    linux_packages:
+      - tree
+      - { name: nano, state: absent }
+
+    linux_hostname: molecule-test
+
+    linux_sshd_config:
+      X11Forwarding: "no"
+      MaxAuthTries: "4"
+
+    linux_sshd_config_dropin_files:
+      - 50-molecule.conf
+
+    linux_modprobe_load:
+      - br_netfilter
+
+    linux_modprobe_blacklist:
+      - pcspkr
+
+    linux_sysctl_params:
+      vm.swappiness: 10
+      net.ipv4.ip_forward: 1
+
+    linux_sysctl_config_dropin_files:
+      - 90-molecule.conf
+
+  roles:
+    - role: mcaliandro.linux
