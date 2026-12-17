@@ -248,7 +248,7 @@ Compatibility
 
 This role has been tested on these Linux distributions:
 - Debian 12/13
-- Ubuntu 22.04/24.04/26.04
+- Ubuntu 24.04/26.04
 
 The RedHat family is compatible but untested.
 
