@@ -4,7 +4,6 @@ Ansible role for Linux hosts
 This role provides a generic management of Linux hosts. Here, a list of supported actions:
 - setup a hostname;
 - installation and removal of packages;
-- create or remove directories;
 - disable active swaps;
 - create and configure swap file;
 - setup kernel settings using `sysctl`;
@@ -96,42 +95,6 @@ In this example, custom dropin file `00-override.conf` is uploaded into `/etc/ss
 linux_sshd_config_dropin_files:
   - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/00-override.conf"
   - file: "50-cloud-init.conf"
-    state: absent
-```
-
-### Manage directories
-Use the `linux_directories` list to specify the directories to be created and managed on the host's filesystem.
-The role uses [ansible.builtin.file](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html) module to manage directories.
-
-This example shows how to create two distinct folders using `file` module's defaults:
-```yaml
-linux_directories:
-  - /mnt/volume/private
-  - /mnt/volume/shared
-```
-
-In order to specify additional parameters (see the list below), the field `path=PATH_TO_DIR` is required.
-
-Here, a list of the exposed parameters:
-- [owner](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-owner);
-- [group](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-group);
-- [mode](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-mode);
-- [recurse](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-recurse);
-- [state](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/file_module.html#parameter-state): whether the directory should be created (`state=directory`, default) or removed (`state=absent`).
-
-In this example, `/mnt/volume/shared` directory is created or changed by assigning `root` ownership and `0777` permissions:
-```yaml
-linux_directories:
-  - path: /mnt/volume/shared
-    owner: root
-    group: root
-    mode: "0777"
-```
-
-To remove existing directories, specify both `path=PATH_TO_DIR` and `state=absent` fields.
-```yaml
-linux_directories:
-  - path: /mnt/volume/private
     state: absent
 ```
 

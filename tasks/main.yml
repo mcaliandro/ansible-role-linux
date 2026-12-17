@@ -45,16 +45,6 @@
   loop: "{{ linux_sshd_config_dropin_files }}"
   when: linux_sshd_config_dropin_files | length > 0
 
-- name: Manage directories on the filesystem
-  ansible.builtin.file:
-    path: "{{ item.path | default(item) }}"
-    owner: "{{ item.owner | default(omit) }}"
-    group: "{{ item.group | default(omit) }}"
-    mode: "{{ item.mode | default(omit) }}"
-    state: "{{ item.state | default('directory') }}"
-    recurse: "{{ item.recurse | default(omit) }}"
-  loop: "{{ linux_directories }}"
-
 - name: Include tasks to disable swap space
   ansible.builtin.include_tasks: disable_swap.yml
   when: linux_disable_swap

@@ -25,10 +25,6 @@ linux_sshd_config: {}
 # To remove dropin files from the remote host, use the field `state=absent`.
 linux_sshd_config_dropin_files: []
 
-# Specify the list of empty directories to be created on the host's filesystem.
-# To remove an existing directory, use the field `state=absent`.
-linux_directories: []
-
 # Whether to disable swap space or not.
 # NOTE: when `true` and swap file is not configured yet, the tasks for
 #       configuring a swap file will be skipped.
