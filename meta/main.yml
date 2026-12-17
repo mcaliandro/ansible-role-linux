@@ -1,6 +1,6 @@
 galaxy_info:
   author: mcaliandro
-  description: Generic management of Linux, like packages, partitions, swap, kernel settings and modules, etc.
+  description: "Ansible role for base Linux host setup: packages, hostname, sshd, sysctl, kernel modules, swap file and snapd removal."
   role_name: linux
 
   license: Apache-2.0
@@ -22,7 +22,6 @@ galaxy_info:
     - linux
     - system
     - packages
-    - partitions
     - swap
     - modprobe
     - sysctl
