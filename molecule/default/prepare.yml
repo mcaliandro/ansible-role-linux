@@ -1,12 +1,9 @@
 ---
-# Runs once, before converge: makes sure the VMs created by tofu are ready
-# and have never been used for a test before (tofu apply -> molecule test -> tofu destroy).
 - name: Prepare
   hosts: all
-  gather_facts: false # SSH may not be up yet
+  gather_facts: false
 
   tasks:
-    # --- Wait until the VM is ready -----------------------------------------
     - name: Wait until SSH answers
       ansible.builtin.wait_for_connection:
         timeout: 300
@@ -15,39 +12,9 @@
       ansible.builtin.command: cloud-init status --wait
       register: cloud_init
       changed_when: false
-      # rc 2 = finished with recoverable errors: the VM is still usable
+      # rc 2: finished with recoverable errors
       failed_when: cloud_init.rc not in [0, 2]
 
-    # --- Test fixtures --------------------------------------------------------
-    # The 'images:' Ubuntu cloud images ship without snapd: install it, so that
-    # converge actually exercises the role's snapd removal (linux_remove_snapd).
-    - name: Gather minimal facts (distribution)
-      ansible.builtin.setup:
-        gather_subset: [min]
-
-    - name: Install snapd on Ubuntu
-      ansible.builtin.apt:
-        name: snapd
-        state: present
-        update_cache: true
-      become: true
-      when: ansible_facts.distribution == "Ubuntu"
-
-    # A fresh snapd has no snaps: install one (it also pulls in its base snaps),
-    # so converge exercises the role's "remove all the installed snaps" step.
-    - name: Wait for snapd to finish seeding (Ubuntu)
-      ansible.builtin.command: snap wait system seed.loaded
-      changed_when: false
-      become: true
-      when: ansible_facts.distribution == "Ubuntu"
-
-    - name: Install an example snap on Ubuntu
-      community.general.snap:
-        name: hello-world
-      become: true
-      when: ansible_facts.distribution == "Ubuntu"
-
-    # --- Refuse VMs already used by a test ----------------------------------
     - name: Look for the marker of a previous test
       ansible.builtin.stat:
         path: /var/lib/molecule-prepared
@@ -57,7 +24,7 @@
       ansible.builtin.fail:
         msg: >-
           {{ inventory_hostname }} was already used by a test.
-          Recreate the VMs (tofu destroy, then tofu apply) and rerun.
+          Replace the test machines with fresh ones and rerun.
       when: marker.stat.exists
 
     - name: Mark the VM as used

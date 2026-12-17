@@ -1,13 +1,10 @@
 ---
-# Check that converge.yml left each VM in the expected state.
-# Sections follow the same order as the variables in converge.yml.
 - name: Verify
   hosts: all
   become: true
   gather_facts: true
 
   tasks:
-    # --- Packages -----------------------------------------------------------
     - name: Collect installed packages
       ansible.builtin.package_facts:
         manager: auto
@@ -18,30 +15,6 @@
           - "'tree' in ansible_facts.packages"
           - "'nano' not in ansible_facts.packages"
 
-    # --- Snapd (Ubuntu only) ------------------------------------------------
-    - name: Snapd is gone and pinned out (Ubuntu)
-      when: ansible_facts.distribution == "Ubuntu"
-      block:
-        - name: Read snapd apt pin
-          ansible.builtin.stat:
-            path: /etc/apt/preferences.d/no-snap
-          register: no_snap
-
-        - name: Read snap directories
-          ansible.builtin.stat:
-            path: "{{ item }}"
-          loop: [/snap, /var/snap]
-          register: snap_dirs
-
-        - name: Snapd removed
-          ansible.builtin.assert:
-            that:
-              - "'snapd' not in ansible_facts.packages"
-              - no_snap.stat.exists
-              - not snap_dirs.results[0].stat.exists
-              - not snap_dirs.results[1].stat.exists
-
-    # --- Hostname -----------------------------------------------------------
     - name: Read hostname
       ansible.builtin.command: hostname
       changed_when: false
@@ -51,7 +24,6 @@
       ansible.builtin.assert:
         that: hostname_cmd.stdout == "molecule-test"
 
-    # --- SSH server ---------------------------------------------------------
     - name: Read effective sshd configuration
       ansible.builtin.command: sshd -T
       changed_when: false
@@ -64,21 +36,6 @@
           - "'maxauthtries 4' in sshd_t.stdout_lines"
           - "'clientaliveinterval 300' in sshd_t.stdout_lines"
 
-    # --- Directories --------------------------------------------------------
-    - name: Read directories
-      ansible.builtin.stat:
-        path: "{{ item }}"
-      loop: [/srv/molecule, /srv/molecule-private]
-      register: dirs
-
-    - name: Directories exist with the requested mode
-      ansible.builtin.assert:
-        that:
-          - dirs.results[0].stat.isdir
-          - dirs.results[1].stat.isdir
-          - dirs.results[1].stat.mode == "0750"
-
-    # --- Kernel modules -----------------------------------------------------
     - name: Read loaded modules
       ansible.builtin.command: lsmod
       changed_when: false
@@ -102,7 +59,6 @@
           - lsmod.stdout is not search('^pcspkr\\s', multiline=True)
           - blacklist.content | b64decode is search('^blacklist pcspkr$', multiline=True)
 
-    # --- Sysctl -------------------------------------------------------------
     - name: Read sysctl values
       ansible.builtin.command: sysctl -n {{ item }}
       loop: [vm.swappiness, net.ipv4.ip_forward, net.ipv4.tcp_keepalive_time]

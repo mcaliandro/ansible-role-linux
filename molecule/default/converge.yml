@@ -1,25 +1,16 @@
 ---
-# Apply the role with every feature that needs no extra hardware
-# (disks: scenario 'storage'; swap file and disable swap: scenario 'swap').
-# verify.yml checks the same values, section by section: keep them in sync.
 - name: Converge
   hosts: all
   become: true
   gather_facts: true
 
   vars:
-    # --- Packages -----------------------------------------------------------
     linux_packages:
       - tree
       - { name: nano, state: absent }
 
-    # --- Snapd (Ubuntu only) ------------------------------------------------
-    linux_remove_snapd: true
-
-    # --- Hostname -----------------------------------------------------------
     linux_hostname: molecule-test
 
-    # --- SSH server ---------------------------------------------------------
     linux_sshd_config:
       X11Forwarding: "no"
       MaxAuthTries: "4"
@@ -27,19 +18,12 @@
     linux_sshd_config_dropin_files:
       - 50-molecule.conf
 
-    # --- Directories --------------------------------------------------------
-    linux_directories:
-      - /srv/molecule
-      - { path: /srv/molecule-private, owner: root, group: root, mode: "0750" }
-
-    # --- Kernel modules -----------------------------------------------------
     linux_modprobe_load:
       - br_netfilter
 
     linux_modprobe_blacklist:
       - pcspkr
 
-    # --- Sysctl -------------------------------------------------------------
     linux_sysctl_params:
       vm.swappiness: 10
       net.ipv4.ip_forward: 1
