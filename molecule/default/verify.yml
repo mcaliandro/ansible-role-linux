@@ -24,17 +24,59 @@
       ansible.builtin.assert:
         that: hostname_cmd.stdout == "molecule-test"
 
+    - name: Read the role's sshd drop-in
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/00-ansible.conf
+      register: sshd_dropin
+
+    - name: Read the content of the role's sshd drop-in
+      ansible.builtin.slurp:
+        src: /etc/ssh/sshd_config.d/00-ansible.conf
+      register: sshd_dropin_content
+
+    - name: Read the main sshd_config and its copy from prepare
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        checksum_algorithm: sha256
+      loop: [/etc/ssh/sshd_config, /var/lib/molecule-sshd_config.orig]
+      register: sshd_main
+
+    - name: The role's sshd drop-in is in place and the main sshd_config is untouched
+      ansible.builtin.assert:
+        that:
+          - sshd_dropin.stat.pw_name == "root"
+          - sshd_dropin.stat.gr_name == "root"
+          - sshd_dropin.stat.mode == "0644"
+          - sshd_dropin_lines[0] is match('#')
+          - sshd_dropin_lines | reject('match', '#') | reject('equalto', '') | list == ['X11Forwarding no', 'MaxAuthTries 4']
+          - sshd_main.results[0].stat.checksum == sshd_main.results[1].stat.checksum
+      vars:
+        sshd_dropin_lines: "{{ (sshd_dropin_content.content | b64decode).splitlines() }}"
+
+    - name: Read sshd drop-ins managed by the role
+      ansible.builtin.stat:
+        path: "/etc/ssh/sshd_config.d/{{ item }}"
+      loop: [50-molecule.conf, 60-molecule-remove.conf]
+      register: sshd_dropins
+
+    - name: The listed sshd drop-in is uploaded and the one marked absent is removed
+      ansible.builtin.assert:
+        that:
+          - sshd_dropins.results[0].stat.exists
+          - not sshd_dropins.results[1].stat.exists
+
     - name: Read effective sshd configuration
       ansible.builtin.command: sshd -T
       changed_when: false
       register: sshd_t
 
-    - name: Sshd settings from sshd_config and drop-in are effective
+    - name: Sshd settings from the role's file and drop-in are effective
       ansible.builtin.assert:
         that:
           - "'x11forwarding no' in sshd_t.stdout_lines"
           - "'maxauthtries 4' in sshd_t.stdout_lines"
           - "'clientaliveinterval 300' in sshd_t.stdout_lines"
+          - "'logingracetime 90' not in sshd_t.stdout_lines"
 
     - name: Read loaded modules
       ansible.builtin.command: lsmod

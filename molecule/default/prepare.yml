@@ -35,3 +35,29 @@
         group: root
         mode: "0644"
       become: true
+
+    - name: Keep a copy of the main sshd_config
+      ansible.builtin.copy:
+        src: /etc/ssh/sshd_config
+        dest: /var/lib/molecule-sshd_config.orig
+        remote_src: true
+        mode: "0644"
+      become: true
+
+    - name: Add a drop-in that conflicts with the role's settings
+      ansible.builtin.copy:
+        content: "MaxAuthTries 6\n"
+        dest: /etc/ssh/sshd_config.d/50-molecule-conflict.conf
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+
+    - name: Add a drop-in that the role must remove
+      ansible.builtin.copy:
+        content: "LoginGraceTime 90\n"
+        dest: /etc/ssh/sshd_config.d/60-molecule-remove.conf
+        owner: root
+        group: root
+        mode: "0644"
+      become: true

@@ -7,8 +7,7 @@ linux_required_common_packages: [coreutils, kmod, util-linux]
 # Required package for SSH server
 linux_required_ssh_packages: [openssh-server]
 
-# Default location of SSH server configuration file.
-linux_sshd_default_config_file: /etc/ssh/sshd_config
+__linux_sshd_config_file: /etc/ssh/sshd_config.d/00-ansible.conf
 
 # Default location of sysctl configuration file.
 linux_sysctl_default_config_file: /etc/sysctl.conf

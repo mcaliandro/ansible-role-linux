@@ -1,0 +1,52 @@
+---
+
+- name: "SSH daemon: check settings"
+  ansible.builtin.assert:
+    that:
+      - item.value is string or item.value is number
+      - item.value is not boolean
+      - item.key | lower not in ['match', 'include']
+    fail_msg: >-
+      Error: '{{ item.key }}' in 'linux_sshd_config' must be a quoted string or a number, and must not be Match or Include.
+      Tip: put multi-valued keywords, Match blocks and other advanced settings in 'linux_sshd_config_dropin_files'.
+    quiet: true
+  loop: "{{ linux_sshd_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: "SSH daemon: write settings to the role's dropin file"
+  ansible.builtin.template:
+    src: sshd/sshd_config.conf.j2
+    dest: "{{ __linux_sshd_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart SSH
+  when: linux_sshd_config | length > 0
+
+- name: "SSH daemon: remove the role's dropin file"
+  ansible.builtin.file:
+    path: "{{ __linux_sshd_config_file }}"
+    state: absent
+  notify: Restart SSH
+  when: linux_sshd_config | length == 0
+
+- name: "SSH daemon: remove dropin files"
+  ansible.builtin.file:
+    path: "/etc/ssh/sshd_config.d/{{ item.file | basename }}"
+    state: absent
+  loop: "{{ linux_sshd_config_dropin_files | selectattr('state', 'defined') | selectattr('state', '==', 'absent') }}"
+  notify: Restart SSH
+
+- name: "SSH daemon: upload dropin files"
+  ansible.builtin.copy:
+    src: "{{ item.file | default(item) }}"
+    dest: "/etc/ssh/sshd_config.d/{{ item.file | default(item) | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  loop: "{{ linux_sshd_config_dropin_files }}"
+  notify: Restart SSH
+  when: item.state | default('present') != 'absent'

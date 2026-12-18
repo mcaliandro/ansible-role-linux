@@ -16,9 +16,8 @@ linux_remove_snapd: false
 # Setup the hostname on the host.
 linux_hostname: ""
 
-# Specify the sshd parameters with their values as key-value entries.
-# The entries will be stored into the default `sshd_config` file, which path
-# is '/etc/ssh/sshd_config'.
+# Specify sshd keywords with quoted scalar values, written to the role's
+# drop-in /etc/ssh/sshd_config.d/00-ansible.conf.
 linux_sshd_config: {}
 
 # Specify the custom sshd_config dropin files to upload on the remote host.
