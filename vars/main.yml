@@ -9,8 +9,7 @@ linux_required_ssh_packages: [openssh-server]
 
 __linux_sshd_config_file: /etc/ssh/sshd_config.d/00-ansible.conf
 
-# Default location of sysctl configuration file.
-linux_sysctl_default_config_file: /etc/sysctl.conf
+__linux_sysctl_config_file: /etc/sysctl.d/99-ansible.conf
 
 # Default location of swap file.
 linux_swapfile_default_path: /swapfile

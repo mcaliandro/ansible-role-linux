@@ -31,7 +31,9 @@
       net.ipv4.ip_forward: 1
 
     linux_sysctl_config_dropin_files:
-      - 90-molecule.conf
+      - file: 90-molecule.conf
+      - file: 91-molecule-remove.conf
+        state: absent
 
   roles:
     - role: mcaliandro.linux

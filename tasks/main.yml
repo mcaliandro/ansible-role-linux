@@ -47,20 +47,8 @@
 - name: Include tasks to manage kernel modules
   ansible.builtin.include_tasks: modprobe.yml
 
-- name: Setup kernel parameters using sysctl
-  ansible.posix.sysctl:
-    name: "{{ item.key }}"
-    value: "{{ item.value }}"
-    state: present
-    sysctl_file: "{{ linux_sysctl_default_config_file }}"
-  with_dict: "{{ linux_sysctl_params }}"
-  notify: Reload sysctl
-  when: linux_sysctl_params | length > 0
-
-- name: Include tasks to manage custom sysctl dropin files
-  ansible.builtin.include_tasks: sysctl_dropin.yml
-  loop: "{{ linux_sysctl_config_dropin_files }}"
-  when: linux_sysctl_config_dropin_files | length > 0
+- name: Include tasks to configure kernel parameters
+  ansible.builtin.include_tasks: sysctl.yml
 
 - name: Trigger reboot if explicitly required
   ansible.builtin.debug:
