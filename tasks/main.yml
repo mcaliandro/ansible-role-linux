@@ -28,12 +28,11 @@
 - name: Include tasks to configure SSH server
   ansible.builtin.include_tasks: sshd.yml
 
-- name: Include tasks to disable swap space
-  ansible.builtin.include_tasks: disable_swap.yml
-  when: linux_disable_swap
-
-- name: Include tasks to configure swap file
+- name: Include tasks to manage the swap file
   ansible.builtin.include_tasks: swapfile.yml
+  vars:
+    __linux_swapfile_path: "{{ linux_swapfile.path }}"
+    __linux_swapfile_absent: "{{ linux_swapfile.state | default('present') == 'absent' }}"
   when: linux_swapfile | length > 0
 
 - name: Include tasks to manage kernel modules

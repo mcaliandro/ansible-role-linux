@@ -1,0 +1,96 @@
+---
+- name: Side effect
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: A size change fails
+      block:
+        - name: Apply the role with a different size
+          ansible.builtin.include_role:
+            name: mcaliandro.linux
+          vars:
+            linux_swapfile:
+              path: /swapfile
+              size_mb: 256
+
+        - name: The size change should have failed
+          ansible.builtin.fail:
+            msg: The role accepted a size change.
+      rescue:
+        - name: The role failed with the size message
+          ansible.builtin.assert:
+            that: "'state: absent' in (ansible_failed_result.msg | default(''))"
+
+    - name: Read the swap file after the size change
+      ansible.builtin.stat:
+        path: /swapfile
+        get_checksum: false
+      register: swapfile
+
+    - name: Read active swap areas after the size change
+      ansible.builtin.slurp:
+        src: /proc/swaps
+      register: swaps
+
+    - name: The swap file is untouched
+      ansible.builtin.assert:
+        that:
+          - swapfile.stat.size == 134217728
+          - "'/swapfile' in (swaps.content | b64decode).splitlines()[1:] | map('split') | map('first')"
+
+    - name: Remove the swap file
+      ansible.builtin.include_role:
+        name: mcaliandro.linux
+      vars:
+        linux_swapfile:
+          path: /swapfile
+          state: absent
+
+    - name: Read the swap file after the removal
+      ansible.builtin.stat:
+        path: /swapfile
+        get_checksum: false
+      register: swapfile
+
+    - name: Read active swap areas after the removal
+      ansible.builtin.slurp:
+        src: /proc/swaps
+      register: swaps
+
+    - name: Read fstab after the removal
+      ansible.builtin.stat:
+        path: /etc/fstab
+        checksum_algorithm: sha256
+      register: fstab_before
+
+    - name: Read the content of fstab after the removal
+      ansible.builtin.slurp:
+        src: /etc/fstab
+      register: fstab
+
+    - name: The swap file is disabled, out of fstab and deleted
+      ansible.builtin.assert:
+        that:
+          - not swapfile.stat.exists
+          - "'/swapfile' not in (swaps.content | b64decode).splitlines()[1:] | map('split') | map('first')"
+          - (fstab.content | b64decode).splitlines() | map('split') | selectattr('0', 'defined') | selectattr('0', '==', '/swapfile') | list | length == 0
+
+    - name: Remove the swap file again
+      ansible.builtin.include_role:
+        name: mcaliandro.linux
+      vars:
+        linux_swapfile:
+          path: /swapfile
+          state: absent
+
+    - name: Read fstab after the second removal
+      ansible.builtin.stat:
+        path: /etc/fstab
+        checksum_algorithm: sha256
+      register: fstab_after
+
+    - name: The second removal changes nothing
+      ansible.builtin.assert:
+        that: fstab_after.stat.checksum == fstab_before.stat.checksum
