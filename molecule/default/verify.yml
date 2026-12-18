@@ -70,14 +70,15 @@
     - name: Read sshd drop-ins managed by the role
       ansible.builtin.stat:
         path: "/etc/ssh/sshd_config.d/{{ item }}"
-      loop: [50-molecule.conf, 60-molecule-remove.conf]
+      loop: [50-molecule.conf, 60-molecule-remove.conf, 20-sshd-hardening.conf]
       register: sshd_dropins
 
-    - name: The listed sshd drop-in is uploaded and the one marked absent is removed
+    - name: The listed sshd drop-ins are uploaded and the one marked absent is removed
       ansible.builtin.assert:
         that:
           - sshd_dropins.results[0].stat.exists
           - not sshd_dropins.results[1].stat.exists
+          - sshd_dropins.results[2].stat.exists
 
     - name: Read effective sshd configuration
       ansible.builtin.command: sshd -T
@@ -91,6 +92,21 @@
           - "'maxauthtries 4' in sshd_t.stdout_lines"
           - "'clientaliveinterval 300' in sshd_t.stdout_lines"
           - "'logingracetime 90' not in sshd_t.stdout_lines"
+
+    - name: Sshd settings from the hardening preset are effective
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_t.stdout_lines"
+          - "'kbdinteractiveauthentication no' in sshd_t.stdout_lines"
+          - "'permitrootlogin no' in sshd_t.stdout_lines"
+          - "'logingracetime 60' in sshd_t.stdout_lines"
+          - "'clientalivecountmax 3' in sshd_t.stdout_lines"
+          - "'loglevel VERBOSE' in sshd_t.stdout_lines"
+          - kex is not search('diffie-hellman-group14|diffie-hellman-group1-|group-exchange-sha1')
+          - macs is not search('hmac-sha1|umac-64')
+      vars:
+        kex: "{{ sshd_t.stdout_lines | select('match', 'kexalgorithms ') | first }}"
+        macs: "{{ sshd_t.stdout_lines | select('match', 'macs ') | first }}"
 
     - name: Read loaded modules
       ansible.builtin.command: lsmod
@@ -115,6 +131,11 @@
           - lsmod.stdout is not search('^pcspkr\\s', multiline=True)
           - blacklist.content | b64decode is search('^blacklist pcspkr$', multiline=True)
 
+    - name: The example modules from the README are blacklisted
+      ansible.builtin.assert:
+        that: blacklist.content | b64decode is search('^blacklist ' ~ item ~ '$', multiline=True)
+      loop: [cramfs, freevxfs, hfs, hfsplus, jffs2, firewire-core, dccp, rds, tipc]
+
     - name: Read the role's sysctl drop-in
       ansible.builtin.stat:
         path: /etc/sysctl.d/90-ansible.conf
@@ -128,7 +149,7 @@
     - name: Read sysctl files
       ansible.builtin.stat:
         path: "{{ item }}"
-      loop: [/etc/sysctl.conf, /etc/sysctl.d/90-molecule.conf, /etc/sysctl.d/91-molecule-remove.conf]
+      loop: [/etc/sysctl.conf, /etc/sysctl.d/90-molecule.conf, /etc/sysctl.d/91-molecule-remove.conf, /etc/sysctl.d/60-sysctl-hardening.conf]
       register: sysctl_files
 
     - name: The role's sysctl drop-in is in place, drop-ins are uploaded or removed
@@ -141,6 +162,7 @@
           - sysctl_dropin_lines | reject('match', '#') | reject('equalto', '') | list == ['vm.swappiness = 10', 'net.ipv4.ip_forward = 1']
           - sysctl_files.results[1].stat.exists
           - not sysctl_files.results[2].stat.exists
+          - sysctl_files.results[3].stat.exists
       vars:
         sysctl_dropin_lines: "{{ (sysctl_dropin_content.content | b64decode).splitlines() }}"
 
@@ -163,3 +185,20 @@
           - sysctl_cmd.results[0].stdout == "10"
           - sysctl_cmd.results[1].stdout == "1"
           - sysctl_cmd.results[2].stdout == "600"
+
+    - name: Read sysctl values from the hardening preset
+      ansible.builtin.command: sysctl -n {{ item }}
+      loop:
+        - net.ipv4.conf.all.accept_redirects
+        - net.ipv4.conf.{{ ansible_facts.default_ipv4.interface }}.accept_redirects
+        - net.ipv4.conf.all.send_redirects
+        - net.ipv4.conf.{{ ansible_facts.default_ipv4.interface }}.send_redirects
+        - net.ipv4.conf.all.log_martians
+        - net.ipv4.conf.{{ ansible_facts.default_ipv4.interface }}.log_martians
+        - kernel.kptr_restrict
+      changed_when: false
+      register: sysctl_preset
+
+    - name: Sysctl values from the hardening preset are effective
+      ansible.builtin.assert:
+        that: sysctl_preset.results | map(attribute='stdout') | list == ['0', '0', '0', '0', '1', '1', '2']

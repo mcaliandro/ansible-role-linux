@@ -16,6 +16,7 @@
       MaxAuthTries: "4"
 
     linux_sshd_config_dropin_files:
+      - 20-sshd-hardening.conf
       - file: 50-molecule.conf
       - file: 60-molecule-remove.conf
         state: absent
@@ -25,12 +26,22 @@
 
     linux_modprobe_blacklist:
       - pcspkr
+      - cramfs
+      - freevxfs
+      - hfs
+      - hfsplus
+      - jffs2
+      - firewire-core
+      - dccp
+      - rds
+      - tipc
 
     linux_sysctl_params:
       vm.swappiness: 10
       net.ipv4.ip_forward: 1
 
     linux_sysctl_config_dropin_files:
+      - 60-sysctl-hardening.conf
       - file: 90-molecule.conf
       - file: 91-molecule-remove.conf
         state: absent
