@@ -16,7 +16,9 @@
       MaxAuthTries: "4"
 
     linux_sshd_config_dropin_files:
-      - 50-molecule.conf
+      - file: 50-molecule.conf
+      - file: 60-molecule-remove.conf
+        state: absent
 
     linux_modprobe_load:
       - br_netfilter

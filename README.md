@@ -83,8 +83,13 @@ linux_packages:
 ```
 
 ### Configure OpenSSH server (`sshd_config`)
-Use the dictionary `linux_sshd_config` to specify the sshd parameters and their values as key-value entries.
-These entries will be stored into the default `sshd_config` file, which path is `/etc/ssh/sshd_config` (see the variable `linux_sshd_default_config_file` in `vars/main.yml`).
+Use the dictionary `linux_sshd_config` to set sshd keywords. The role writes them to `/etc/ssh/sshd_config.d/00-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. The main `/etc/ssh/sshd_config` is not edited.
+
+- Values are quoted scalars (`"no"`, `"4"`): unquoted YAML booleans are refused.
+- Multi-valued keywords (`Port`, `ListenAddress`, `HostKey`, `AcceptEnv`, ...), `Match` blocks and other advanced settings go into drop-in files (below).
+- sshd keeps the first value it reads: the role's file overrides `50-cloud-init.conf` and every drop-in named after `00-ansible.conf`.
+- Every file is checked with `sshd -t` before it is written.
+- On Ubuntu 24.04/26.04 (socket activation), changes of `Port`, `ListenAddress` or `AddressFamily` take effect at the next reboot: run the role once with `linux_force_reboot: true`, and update `ansible_port` accordingly.
 
 For example:
 ```yaml
@@ -94,14 +99,14 @@ linux_sshd_config:
   PubkeyAuthentication: "yes"
 ```
 
-If you prefer to upload `sshd_config` dropin files to the remote host, specify them using the list `linux_sshd_config_dropin_files`.
-You can store your dropin files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
-Dropin files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
+To upload `sshd_config` drop-in files to the remote host, list them in `linux_sshd_config_dropin_files`.
+You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
+Drop-in files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
 
-In this example, custom dropin file `00-override.conf` is uploaded into `/etc/ssh/sshd_config.d/` directory, while `50-cloud-init.conf` is removed from the same directory:
+In this example, the drop-in `10-hardening.conf` is uploaded into `/etc/ssh/sshd_config.d/` (for keywords also set in `linux_sshd_config`, the role's file wins, since it is read first), while `50-cloud-init.conf` is removed from the same directory:
 ```yaml
 linux_sshd_config_dropin_files:
-  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/00-override.conf"
+  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/10-hardening.conf"
   - file: "50-cloud-init.conf"
     state: absent
 ```
