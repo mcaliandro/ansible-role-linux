@@ -10,7 +10,7 @@ linux_force_reboot: false
 #     - { name: pkg_name, state: absent }
 linux_packages: []
 
-# Whether to remove or not snapd on Ubuntu host.
+# Whether to purge snapd and all snaps (Debian-family hosts).
 linux_remove_snapd: false
 
 # Setup the hostname on the host.
