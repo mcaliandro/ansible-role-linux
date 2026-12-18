@@ -30,7 +30,6 @@
 - name: Setup hostname
   ansible.builtin.hostname:
     name: "{{ linux_hostname }}"
-  notify: Reboot
   when: linux_hostname | length > 0
 
 - name: Include tasks to configure SSH server
@@ -50,12 +49,9 @@
 - name: Include tasks to configure kernel parameters
   ansible.builtin.include_tasks: sysctl.yml
 
-- name: Trigger reboot if explicitly required
-  ansible.builtin.debug:
-    msg: "Variable 'linux_force_reboot' is set to 'true': notify Reboot handler"
-  changed_when: true
-  notify: Reboot
-  when: linux_force_reboot | bool
-
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
+
+- name: Reboot the host (linux_force_reboot)
+  ansible.builtin.reboot:
+  when: linux_force_reboot | bool

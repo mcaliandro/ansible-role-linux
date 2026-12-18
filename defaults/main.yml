@@ -1,6 +1,6 @@
 ---
 
-# Whether to reboot the machine at the end of this role's execution.
+# Reboot the host at the end of the role, on every run where this is true.
 linux_force_reboot: false
 
 # Specify the list of packages to install.

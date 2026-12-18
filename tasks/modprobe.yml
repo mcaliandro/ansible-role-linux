@@ -26,7 +26,6 @@
         persistent: absent
         state: absent
       loop: "{{ linux_modprobe_blacklist }}"
-      notify: Reboot
 
 - name: "Modprobe: remove blacklist configuration file"
   ansible.builtin.file:

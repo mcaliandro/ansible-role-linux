@@ -33,8 +33,10 @@ Role Variables
 A description of the settable variables for this role (see `defaults/main.yml` and `vars/main.yml`).
 
 ### Force reboot
-Setup `linux_force_reboot` variable in order to reboot the machine right when it finishes its execution.
-By default, this role reboots the machine only when `Reboot` handler is notified by some task.
+The role never reboots the host by itself. Set `linux_force_reboot: true` to reboot it at the end of the role, after all its changes are applied.
+The reboot happens on every run where the variable is true: pass it for a single run (`-e linux_force_reboot=true`) instead of setting it in the inventory.
+
+Use it to restore the kernel defaults after removing a sysctl setting, and to apply sshd `Port`, `ListenAddress` or `AddressFamily` changes on Ubuntu 24.04/26.04.
 ```yaml
 linux_force_reboot: false
 ```
@@ -170,6 +172,8 @@ For example:
 linux_modprobe_blacklist:
   - usb-storage
 ```
+
+Modules loaded from the initramfs are not supported: they would need the initramfs to be rebuilt (`update-initramfs -u`), which the role doesn't do.
 
 ### Manage kernel settings (`sysctl`)
 Use the dictionary `linux_sysctl_params` to set kernel parameters. The role writes them to `/etc/sysctl.d/99-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. `/etc/sysctl.conf` is not edited.

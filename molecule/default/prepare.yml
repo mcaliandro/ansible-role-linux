@@ -27,9 +27,14 @@
           Replace the test machines with fresh ones and rerun.
       when: marker.stat.exists
 
+    - name: Read the boot ID
+      ansible.builtin.slurp:
+        src: /proc/sys/kernel/random/boot_id
+      register: boot_id
+
     - name: Mark the VM as used
       ansible.builtin.copy:
-        content: "prepared by molecule\n"
+        content: "prepared by molecule\nboot_id={{ boot_id.content | b64decode | trim }}\n"
         dest: /var/lib/molecule-prepared
         owner: root
         group: root
