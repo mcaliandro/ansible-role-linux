@@ -34,6 +34,7 @@ Role Variables
 --------------
 
 A description of the settable variables for this role (see `defaults/main.yml` and `vars/main.yml`).
+Names starting with `__` are internal: don't set them.
 
 ### Force reboot
 The role never reboots the host by itself. Set `linux_force_reboot: true` to reboot it at the end of the role, after all its changes are applied.

@@ -16,7 +16,7 @@
 
 - name: "SSH daemon: write settings to the role's dropin file"
   ansible.builtin.template:
-    src: sshd/sshd_config.conf.j2
+    src: sshd_config.conf.j2
     dest: "{{ __linux_sshd_config_file }}"
     owner: root
     group: root

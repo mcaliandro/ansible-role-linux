@@ -1,4 +1,4 @@
 ---
 
 # Name of the systemd's SSH service in RedHat.
-linux_ssh_service_name: sshd
+__linux_ssh_service_name: sshd
