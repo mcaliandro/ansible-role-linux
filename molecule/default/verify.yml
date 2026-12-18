@@ -5,6 +5,20 @@
   gather_facts: true
 
   tasks:
+    - name: Read the marker written by prepare
+      ansible.builtin.slurp:
+        src: /var/lib/molecule-prepared
+      register: marker
+
+    - name: Read the current boot ID
+      ansible.builtin.slurp:
+        src: /proc/sys/kernel/random/boot_id
+      register: boot_id
+
+    - name: The host was not rebooted since prepare
+      ansible.builtin.assert:
+        that: ("boot_id=" ~ (boot_id.content | b64decode | trim)) in (marker.content | b64decode).splitlines()
+
     - name: Collect installed packages
       ansible.builtin.package_facts:
         manager: auto

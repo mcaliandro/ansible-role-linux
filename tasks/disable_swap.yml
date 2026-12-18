@@ -9,7 +9,6 @@
   block:
     - name: "Disable swap: disable all active swap"
       ansible.builtin.command: swapoff -a
-      notify: Reboot
 
     - name: "Disable swap: remove any swap entry from fstab"
       ansible.posix.mount:
