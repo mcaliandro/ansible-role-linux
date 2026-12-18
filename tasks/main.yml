@@ -28,18 +28,18 @@
 - name: Include tasks to configure SSH server
   ansible.builtin.include_tasks: sshd.yml
 
+- name: Include tasks to manage kernel modules
+  ansible.builtin.include_tasks: modprobe.yml
+
+- name: Include tasks to configure kernel parameters
+  ansible.builtin.include_tasks: sysctl.yml
+
 - name: Include tasks to manage the swap file
   ansible.builtin.include_tasks: swapfile.yml
   vars:
     __linux_swapfile_path: "{{ linux_swapfile.path }}"
     __linux_swapfile_absent: "{{ linux_swapfile.state | default('present') == 'absent' }}"
   when: linux_swapfile | length > 0
-
-- name: Include tasks to manage kernel modules
-  ansible.builtin.include_tasks: modprobe.yml
-
-- name: Include tasks to configure kernel parameters
-  ansible.builtin.include_tasks: sysctl.yml
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers

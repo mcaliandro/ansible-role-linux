@@ -14,7 +14,7 @@
   block:
     - name: "Modprobe: update blacklist configuration file"
       ansible.builtin.template:
-        src: modprobe/blacklist.conf.j2
+        src: modprobe_blacklist.conf.j2
         dest: /etc/modprobe.d/ansible_blacklist.conf
         owner: root
         group: root

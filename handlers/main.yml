@@ -6,6 +6,6 @@
 
 - name: Restart SSH
   ansible.builtin.systemd_service:
-    name: "{{ linux_ssh_service_name }}"
+    name: "{{ __linux_ssh_service_name }}"
     state: restarted
     daemon_reload: true
