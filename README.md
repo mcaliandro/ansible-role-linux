@@ -13,6 +13,9 @@ This role provides a generic management of Linux hosts. Here, a list of supporte
 Requirements
 ------------
 
+The role expects a standard base system with `coreutils`, `util-linux`, `kmod` and `procps` (`procps-ng` on RedHat), present on every supported release.
+When `linux_sshd_config` or `linux_sshd_config_dropin_files` is set, `openssh-server` must be installed: add it to `linux_packages` if needed, since packages are installed before the sshd tasks.
+
 See `requirements.yml`.
 
 From collection [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html), version 2.2.2:

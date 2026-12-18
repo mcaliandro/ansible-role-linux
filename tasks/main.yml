@@ -10,13 +10,6 @@
   loop: "{{ linux_packages }}"
   when: linux_packages | length > 0
 
-- name: Get info about installed packages
-  ansible.builtin.package_facts:
-    manager: auto
-
-- name: Include assert tasks
-  ansible.builtin.include_tasks: assert.yml
-
 - name: Purge snapd and all installed snaps
   ansible.builtin.apt:
     name: snapd
