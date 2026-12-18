@@ -16,8 +16,7 @@ Requirements
 See `requirements.yml`.
 
 From collection [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html), version 2.2.2:
-- [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to add the swap file to `fstab`;
-- [sysctl](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/sysctl_module.html) module to manage the kernel parameters.
+- [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to add the swap file to `fstab`.
 
 From collection [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html), version 13.4.0:
 - [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module to manage kernel modules.
@@ -173,8 +172,11 @@ linux_modprobe_blacklist:
 ```
 
 ### Manage kernel settings (`sysctl`)
-Use the dictionary `linux_sysctl_params` to specify the kernel parameters and their values as key-value entries.
-These entries will be stored into the default `sysctl.conf` file, which path is `/etc/sysctl.conf` (see the variable `linux_sysctl_default_config_file` in `vars/main.yml`).
+Use the dictionary `linux_sysctl_params` to set kernel parameters. The role writes them to `/etc/sysctl.d/99-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. `/etc/sysctl.conf` is not edited.
+
+- The role's file overrides the distribution's files and the drop-ins named before `99-ansible.conf`; drop-ins named after it override the role's file.
+- Every file is checked with `sysctl -p` before it is written (the check already applies the values).
+- Removing a key or a drop-in takes effect at the next reboot: use `linux_force_reboot: true` to restore the kernel defaults.
 
 For example:
 ```yaml
@@ -188,7 +190,7 @@ If you prefer to upload custom `sysctl` dropin files to the remote host, specify
 You can store your dropin files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
 Dropin files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
 
-In this example, custom dropin file `10-security.conf` is uploaded into `/etc/sysctl.d/` directory, while `99-tuning.conf` is removed from the same directory:
+In this example, the drop-in `10-security.conf` is uploaded into `/etc/sysctl.d/` (for keys also set in `linux_sysctl_params`, the role's file wins, since it is read later), while `99-tuning.conf` is removed from the same directory:
 ```yaml
 linux_sysctl_config_dropin_files:
   - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sysctl.d/10-security.conf"

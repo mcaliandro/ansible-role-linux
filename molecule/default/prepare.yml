@@ -44,7 +44,7 @@
         mode: "0644"
       become: true
 
-    - name: Add a drop-in that conflicts with the role's settings
+    - name: Add a sshd drop-in that conflicts with the role's settings
       ansible.builtin.copy:
         content: "MaxAuthTries 6\n"
         dest: /etc/ssh/sshd_config.d/50-molecule-conflict.conf
@@ -53,10 +53,19 @@
         mode: "0644"
       become: true
 
-    - name: Add a drop-in that the role must remove
+    - name: Add a sshd drop-in that the role must remove
       ansible.builtin.copy:
         content: "LoginGraceTime 90\n"
         dest: /etc/ssh/sshd_config.d/60-molecule-remove.conf
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+
+    - name: Add a sysctl drop-in that the role must remove
+      ansible.builtin.copy:
+        content: "vm.dirty_ratio = 15\n"
+        dest: /etc/sysctl.d/91-molecule-remove.conf
         owner: root
         group: root
         mode: "0644"

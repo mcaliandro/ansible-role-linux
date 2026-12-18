@@ -44,9 +44,8 @@ linux_modprobe_load: []
 # Specify the list of kernel modules to blacklist.
 linux_modprobe_blacklist: []
 
-# Specify the kernel parameters with their values as key-value entries.
-# The entries will be stored into the default `sysctl` file, which path is
-# '/etc/sysctl.conf'.
+# Specify kernel parameters as key-value entries, written to the role's
+# drop-in /etc/sysctl.d/99-ansible.conf.
 linux_sysctl_params: {}
 
 # Specify the custom sysctl dropin files to upload on the remote host.

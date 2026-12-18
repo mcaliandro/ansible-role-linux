@@ -1,0 +1,38 @@
+---
+
+- name: "Sysctl: write params to the role's dropin file"
+  ansible.builtin.template:
+    src: sysctl/sysctl.conf.j2
+    dest: "{{ __linux_sysctl_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: sysctl -p %s
+  notify: Reload sysctl
+  when: linux_sysctl_params | length > 0
+
+- name: "Sysctl: remove the role's dropin file"
+  ansible.builtin.file:
+    path: "{{ __linux_sysctl_config_file }}"
+    state: absent
+  notify: Reload sysctl
+  when: linux_sysctl_params | length == 0
+
+- name: "Sysctl: remove dropin files"
+  ansible.builtin.file:
+    path: "/etc/sysctl.d/{{ item.file | basename }}"
+    state: absent
+  loop: "{{ linux_sysctl_config_dropin_files | selectattr('state', 'defined') | selectattr('state', '==', 'absent') }}"
+  notify: Reload sysctl
+
+- name: "Sysctl: upload dropin files"
+  ansible.builtin.copy:
+    src: "{{ item.file | default(item) }}"
+    dest: "/etc/sysctl.d/{{ item.file | default(item) | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: sysctl -p %s
+  loop: "{{ linux_sysctl_config_dropin_files }}"
+  notify: Reload sysctl
+  when: item.state | default('present') != 'absent'
