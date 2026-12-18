@@ -1,3 +1,4 @@
+---
 galaxy_info:
   author: mcaliandro
   description: "Ansible role for base Linux host setup: packages, hostname, sshd, sysctl, kernel modules, swap file and snapd removal."
