@@ -88,11 +88,11 @@ linux_packages:
 ```
 
 ### Configure OpenSSH server (`sshd_config`)
-Use the dictionary `linux_sshd_config` to set sshd keywords. The role writes them to `/etc/ssh/sshd_config.d/00-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. The main `/etc/ssh/sshd_config` is not edited.
+Use the dictionary `linux_sshd_config` to set sshd keywords. The role writes them to `/etc/ssh/sshd_config.d/10-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. The main `/etc/ssh/sshd_config` is not edited.
 
 - Values are quoted scalars (`"no"`, `"4"`): unquoted YAML booleans are refused.
 - Multi-valued keywords (`Port`, `ListenAddress`, `HostKey`, `AcceptEnv`, ...), `Match` blocks and other advanced settings go into drop-in files (below).
-- sshd keeps the first value it reads: the role's file overrides `50-cloud-init.conf` and every drop-in named after `00-ansible.conf`.
+- sshd reads the drop-ins in name order and keeps the first value it reads: files named before `10-ansible.conf` override the role's file, files named after it (such as `50-cloud-init.conf`) don't.
 - Every file is checked with `sshd -t` before it is written.
 - On Ubuntu 24.04/26.04 (socket activation), changes of `Port`, `ListenAddress` or `AddressFamily` take effect at the next reboot: run the role once with `linux_force_reboot: true`, and update `ansible_port` accordingly.
 
@@ -108,10 +108,10 @@ To upload `sshd_config` drop-in files to the remote host, list them in `linux_ss
 You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
 Drop-in files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
 
-In this example, the drop-in `10-hardening.conf` is uploaded into `/etc/ssh/sshd_config.d/` (for keywords also set in `linux_sshd_config`, the role's file wins, since it is read first), while `50-cloud-init.conf` is removed from the same directory:
+In this example, the drop-in `20-hardening.conf` is uploaded into `/etc/ssh/sshd_config.d/` (named after `10-ansible.conf`, so `linux_sshd_config` takes precedence for the same keywords), while `50-cloud-init.conf` is removed from the same directory:
 ```yaml
 linux_sshd_config_dropin_files:
-  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/10-hardening.conf"
+  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/20-hardening.conf"
   - file: "50-cloud-init.conf"
     state: absent
 ```
@@ -176,9 +176,9 @@ linux_modprobe_blacklist:
 Modules loaded from the initramfs are not supported: they would need the initramfs to be rebuilt (`update-initramfs -u`), which the role doesn't do.
 
 ### Manage kernel settings (`sysctl`)
-Use the dictionary `linux_sysctl_params` to set kernel parameters. The role writes them to `/etc/sysctl.d/99-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. `/etc/sysctl.conf` is not edited.
+Use the dictionary `linux_sysctl_params` to set kernel parameters. The role writes them to `/etc/sysctl.d/90-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. `/etc/sysctl.conf` is not edited.
 
-- The role's file overrides the distribution's files and the drop-ins named before `99-ansible.conf`; drop-ins named after it override the role's file.
+- Files in `/etc/sysctl.d/`, `/run/sysctl.d/` and `/usr/lib/sysctl.d/` are applied in name order and the last value wins: files named after `90-ansible.conf` (such as `99-sysctl.conf`, the link to `/etc/sysctl.conf`, or a distribution's `99-*` file) override the role's file.
 - Every file is checked with `sysctl -p` before it is written (the check already applies the values).
 - Removing a key or a drop-in takes effect at the next reboot: use `linux_force_reboot: true` to restore the kernel defaults.
 
@@ -194,7 +194,7 @@ If you prefer to upload custom `sysctl` dropin files to the remote host, specify
 You can store your dropin files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
 Dropin files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
 
-In this example, the drop-in `10-security.conf` is uploaded into `/etc/sysctl.d/` (for keys also set in `linux_sysctl_params`, the role's file wins, since it is read later), while `99-tuning.conf` is removed from the same directory:
+In this example, the drop-in `10-security.conf` is uploaded into `/etc/sysctl.d/` (named before `90-ansible.conf`, so `linux_sysctl_params` takes precedence for the same keys), while `99-tuning.conf` is removed from the same directory:
 ```yaml
 linux_sysctl_config_dropin_files:
   - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sysctl.d/10-security.conf"
