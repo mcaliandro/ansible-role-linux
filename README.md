@@ -115,39 +115,35 @@ linux_sshd_config_dropin_files:
     state: absent
 ```
 
-### Disable swap
-Setup the variable `linux_disable_swap=true` in order to disable the swap space on the host. This role does not free or remove any configured swap partition.
-
-By default, the value is set to `false`, so the role does not change the current swap configuration (whether it is active or not) on the host:
-```yaml
-linux_disable_swap: false
-```
-
 ### Manage a swap file
-Use the dictionary `linux_swapfile` to create and configure a swap file on the host.
+Use the dictionary `linux_swapfile` to create or remove one swap file. The role manages only this file: zram, swap partitions and LVM swap are left alone.
 
-**IMPORTANT**: This requires to setup variable `linux_disable_swap=false` (default), otherwise the configuration tasks will be skipped.
+Fields:
+- `path` (mandatory): absolute path to the swap file;
+- `size_mb` (mandatory with `state: present`): size in MiB, an integer greater than 0;
+- `mount_opts` (optional): options of the `fstab` line, `defaults` if not set;
+- `state` (optional): `present` (default) or `absent`.
 
-Here, a description of the supported fields:
-- `path` (optional): absolute path to the swap file; if not defined, the default path `/swapfile` is used (see the variable `linux_swapfile_default_path` in `vars/main.yml`);
-- `size_mb` (mandatory): size in MB of the swap file;
-- `mount_opts` (optional): specify the `fstab` options; if not defined, `fstab` entry is configured with `defaults` option only;
-- `state` (optional): whether the swap file should be created (`state=present`, default) or not (`state=absent`).
+With `state: present`, the role creates the file if it's missing (`dd`, `root:root` `0600`, `mkswap`), enables it and adds it to `fstab`. On later runs it only repairs what is missing (owner and mode, `swapon`, the `fstab` line). If building the file fails, the role deletes it and fails.
 
-A minimum required configuration is the following:
 ```yaml
 linux_swapfile:
+  path: /swapfile
   size_mb: 4096
 ```
 
-**NOTE**: When `linux_disable_swap=true`, the swap file exists and `linux_swapfile.state=absent`, the role disables the swap space as planned and removes also the swap file.
+With `state: absent`, the role disables the file (`swapoff`), removes its `fstab` line and deletes it. `swapoff` fails when the memory can't hold the pages in the swap file: then nothing is deleted.
 
-To remove the swap file from the host:
 ```yaml
-linux_disable_swap: true
 linux_swapfile:
+  path: /swapfile
   state: absent
 ```
+
+- **Resize:** the role fails if the file exists with a different size. Apply `state: absent`, then `state: present` with the new size. No reboot is needed.
+- **Change of `path`:** the old file stays active and in `fstab`. Remove it first with `state: absent` at the old path.
+- **Interrupted run:** if the connection is lost while the file is being built, `swapon` can later fail with "read swap header failed". Apply `state: absent`, then `state: present`.
+- **btrfs** is not supported: the role fails if the file's directory is on btrfs.
 
 ### Manage kernel modules (`modprobe`)
 Use the list `linux_modprobe_load` to specify the kernel modules to be loaded on the host.

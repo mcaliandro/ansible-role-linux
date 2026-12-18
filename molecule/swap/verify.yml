@@ -1,0 +1,36 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Read the swap file
+      ansible.builtin.stat:
+        path: /swapfile
+        get_checksum: false
+      register: swapfile
+
+    - name: Read active swap areas
+      ansible.builtin.slurp:
+        src: /proc/swaps
+      register: swaps
+
+    - name: Read fstab
+      ansible.builtin.slurp:
+        src: /etc/fstab
+      register: fstab
+
+    - name: The swap file is built, active and in fstab once
+      ansible.builtin.assert:
+        that:
+          - swapfile.stat.size == 134217728
+          - swapfile.stat.pw_name == "root"
+          - swapfile.stat.gr_name == "root"
+          - swapfile.stat.mode == "0600"
+          - "'/swapfile' in (swaps.content | b64decode).splitlines()[1:] | map('split') | map('first')"
+          - fstab_swapfile_lines == [['/swapfile', 'none', 'swap', 'defaults', '0', '0']]
+      vars:
+        fstab_swapfile_lines: >-
+          {{ (fstab.content | b64decode).splitlines() | map('split')
+             | selectattr('0', 'defined') | selectattr('0', '==', '/swapfile') | list }}

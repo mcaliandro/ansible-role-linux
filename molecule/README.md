@@ -24,15 +24,16 @@ Test machines, one per supported release (Debian 12, Debian 13, Ubuntu 24.04, Ub
 - a user with passwordless `sudo`;
 - Python 3 (any cloud image has it);
 - **cloud-init** installed: `prepare.yml` waits for `cloud-init status --wait` before testing;
-- whatever extra hardware the scenario needs (see [Scenarios](#scenarios)).
+- whatever the scenario needs (see [Scenarios](#scenarios)).
 
 
 ## Scenarios
 
-| Scenario | Tests | Extra hardware |
+| Scenario | Tests | Machine needs |
 |---|---|---|
 | `default` | everything that needs no extra hardware: packages, hostname, sshd settings and drop-ins, kernel modules, sysctl settings and drop-ins | none |
 | `snapd` | snapd removal: `prepare.yml` installs snapd and a snap first | none |
+| `swap` | the swap file: creation, a refused size change, removal (`side_effect` step) | no swap configured |
 
 Each scenario runs on all four supported releases.
 
@@ -83,6 +84,7 @@ The steps (`test_sequence` in `molecule.yml`):
 | `converge` | applies the role with the scenario's variables |
 | `idempotence` | applies the role again: it must report **zero changed** tasks |
 | `verify` | checks the result with plain Ansible asserts |
+| `side_effect` | `swap` only: applies the role again with other variables and checks the result |
 | `destroy` | resets Molecule's state again |
 
 Then throw the machines away.

@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    linux_swapfile:
+      path: /swapfile
+      size_mb: 128
+
+  roles:
+    - role: mcaliandro.linux

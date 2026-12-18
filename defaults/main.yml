@@ -24,14 +24,9 @@ linux_sshd_config: {}
 # To remove dropin files from the remote host, use the field `state=absent`.
 linux_sshd_config_dropin_files: []
 
-# Whether to disable swap space or not.
-# NOTE: when `true` and swap file is not configured yet, the tasks for
-#       configuring a swap file will be skipped.
-linux_disable_swap: false
-
-# Create and configure a swap file on the host.
+# Swap file managed by the role.
 # Example:
-#   linux_swapfile: { size_mb: 4096 }
+#   linux_swapfile: { path: /swapfile, size_mb: 4096 }
 linux_swapfile: {}
 
 # Specify the list of kernel modules to load.

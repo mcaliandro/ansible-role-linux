@@ -3,6 +3,3 @@
 __linux_sshd_config_file: /etc/ssh/sshd_config.d/00-ansible.conf
 
 __linux_sysctl_config_file: /etc/sysctl.d/99-ansible.conf
-
-# Default location of swap file.
-linux_swapfile_default_path: /swapfile
