@@ -202,6 +202,37 @@ linux_sysctl_config_dropin_files:
     state: absent
 ```
 
+### Hardening presets
+The role ships two optional drop-ins in its `files/` directory. They are applied only if you list them:
+```yaml
+linux_sshd_config_dropin_files:
+  - 20-sshd-hardening.conf
+linux_sysctl_config_dropin_files:
+  - 60-sysctl-hardening.conf
+```
+
+- `20-sshd-hardening.conf`: key-only login, no root login, shorter login timeouts, verbose logging, weak key exchanges and MACs removed from the defaults.
+- `60-sysctl-hardening.conf`: no ICMP redirects or source routing, logging of martian packets, kernel pointers and `dmesg` hidden from unprivileged users, no core dumps of setuid programs. It needs IPv6 enabled: on hosts booted with `ipv6.disable=1` the file is refused.
+- Each file says in its comments which guidelines it follows and what a CIS audit still needs. They don't make a host compliant on their own.
+- `linux_sshd_config` and `linux_sysctl_params` take precedence over the presets for the same keys (see the order rules above).
+- **Warning:** the sshd preset turns off password and root login. Make sure the user Ansible connects with has an SSH key and is not `root`, or override with `linux_sshd_config` (e.g. `PermitRootLogin: "prohibit-password"`).
+
+For kernel modules, an example `linux_modprobe_blacklist` with rarely used filesystems and network protocols (CIS):
+```yaml
+linux_modprobe_blacklist:
+  - cramfs
+  - freevxfs
+  - hfs
+  - hfsplus
+  - jffs2
+  - firewire-core
+  - dccp
+  - rds
+  - tipc
+```
+
+Other CIS items are left out on purpose: `squashfs` (built into the Ubuntu kernel, so it can't be unloaded; needed by snaps), `udf` (Azure provisioning, ISO images), `overlay` (Docker, containerd), `sctp` (Kubernetes SCTP Services), `usb-storage` (USB disks on physical hosts). The role unloads every blacklisted module: a module in use makes the run fail.
+
 
 Dependencies
 ------------
