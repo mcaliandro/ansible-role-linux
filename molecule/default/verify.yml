@@ -40,12 +40,12 @@
 
     - name: Read the role's sshd drop-in
       ansible.builtin.stat:
-        path: /etc/ssh/sshd_config.d/00-ansible.conf
+        path: /etc/ssh/sshd_config.d/10-ansible.conf
       register: sshd_dropin
 
     - name: Read the content of the role's sshd drop-in
       ansible.builtin.slurp:
-        src: /etc/ssh/sshd_config.d/00-ansible.conf
+        src: /etc/ssh/sshd_config.d/10-ansible.conf
       register: sshd_dropin_content
 
     - name: Read the main sshd_config and its copy from prepare
@@ -117,12 +117,12 @@
 
     - name: Read the role's sysctl drop-in
       ansible.builtin.stat:
-        path: /etc/sysctl.d/99-ansible.conf
+        path: /etc/sysctl.d/90-ansible.conf
       register: sysctl_dropin
 
     - name: Read the content of the role's sysctl drop-in
       ansible.builtin.slurp:
-        src: /etc/sysctl.d/99-ansible.conf
+        src: /etc/sysctl.d/90-ansible.conf
       register: sysctl_dropin_content
 
     - name: Read sysctl files
