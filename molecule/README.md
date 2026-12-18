@@ -32,8 +32,9 @@ Test machines, one per supported release (Debian 12, Debian 13, Ubuntu 24.04, Ub
 | Scenario | Tests | Extra hardware |
 |---|---|---|
 | `default` | everything that needs no extra hardware: packages, hostname, sshd settings and drop-ins, kernel modules, sysctl settings and drop-ins | none |
+| `snapd` | snapd removal: `prepare.yml` installs snapd and a snap first | none |
 
-It runs on all four supported releases.
+Each scenario runs on all four supported releases.
 
 ## Describe the machines: `inventory.yml`
 

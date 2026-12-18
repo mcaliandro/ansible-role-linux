@@ -47,9 +47,17 @@ By default, the variable is set to "empty", so the role does not try to change t
 linux_hostname: ""
 ```
 
-### Remove snapd (for Ubuntu only)
-Setup `linux_remove_snapd` variable to completely remove software installed with Snap and Snap (daemon) itself from a Ubuntu host.
-By default, the roles keeps Snap daemon and the snaps installed on the host.
+### Remove snapd
+Set `linux_remove_snapd: true` to purge the `snapd` package and every installed snap
+(`/snap`, `/var/snap` and `/var/lib/snapd` go with it). Meant for Ubuntu, where snapd is
+preinstalled; it works on any Debian-based host where snapd is installed, and has no
+effect on other distributions.
+
+- The removal runs on every play: if snapd comes back, it is removed again.
+- Packages that depend on snapd (e.g. Ubuntu's transitional `firefox`) are removed with it.
+- No apt pin is written: snapd can be installed again.
+- Users' `~/snap` folders are not removed.
+
 ```yaml
 linux_remove_snapd: false
 ```

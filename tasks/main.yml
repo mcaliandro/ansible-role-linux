@@ -17,12 +17,15 @@
 - name: Include assert tasks
   ansible.builtin.include_tasks: assert.yml
 
-- name: Include tasks to remove snapd on Ubuntu host
-  ansible.builtin.include_tasks: remove_snapd.yml
+- name: Purge snapd and all installed snaps
+  ansible.builtin.apt:
+    name: snapd
+    state: absent
+    purge: true
+    autoremove: true
   when:
-    - ansible_facts.distribution == "Ubuntu"
-    - "'snapd' in ansible_facts.packages"
-    - linux_remove_snapd
+    - ansible_facts.os_family == "Debian"
+    - linux_remove_snapd | bool
 
 - name: Setup hostname
   ansible.builtin.hostname:

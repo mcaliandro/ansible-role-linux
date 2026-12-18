@@ -1,0 +1,29 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Collect installed packages
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Read snap directories
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: [/snap, /var/snap, /var/lib/snapd]
+      register: snap_dirs
+
+    - name: Find snap mount units
+      ansible.builtin.find:
+        paths: /etc/systemd/system
+        patterns: snap-*.mount
+      register: snap_mounts
+
+    - name: Snapd and all snaps are gone
+      ansible.builtin.assert:
+        that:
+          - "'snapd' not in ansible_facts.packages"
+          - snap_dirs.results | selectattr('stat.exists') | list | length == 0
+          - snap_mounts.matched == 0
