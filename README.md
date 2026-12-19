@@ -6,9 +6,9 @@ This role provides a generic management of Linux hosts. Here, a list of supporte
 - removal of snapd and all snaps;
 - setup of the hostname;
 - OpenSSH server settings and drop-in files;
-- creation and removal of a swap file;
 - loading and blacklisting of kernel modules (`modprobe`);
 - kernel settings and drop-in files (`sysctl`);
+- creation and removal of a swap file;
 - optional hardening presets for sshd and sysctl;
 - reboot on request (`linux_force_reboot`).
 
@@ -115,36 +115,6 @@ linux_sshd_config_dropin_files:
     state: absent
 ```
 
-### Manage a swap file
-Use the dictionary `linux_swapfile` to create or remove one swap file. The role manages only this file: zram, swap partitions and LVM swap are left alone.
-
-Fields:
-- `path` (mandatory): absolute path to the swap file;
-- `size_mb` (mandatory with `state: present`): size in MiB, an integer greater than 0;
-- `mount_opts` (optional): options of the `fstab` line, `defaults` if not set;
-- `state` (optional): `present` (default) or `absent`.
-
-With `state: present`, the role creates the file if it's missing (`dd`, `root:root` `0600`, `mkswap`), enables it and adds it to `fstab`. On later runs it only repairs what is missing (owner and mode, `swapon`, the `fstab` line). If building the file fails, the role deletes it and fails.
-
-```yaml
-linux_swapfile:
-  path: /swapfile
-  size_mb: 4096
-```
-
-With `state: absent`, the role disables the file (`swapoff`), removes its `fstab` line and deletes it. `swapoff` fails when the memory can't hold the pages in the swap file: then nothing is deleted.
-
-```yaml
-linux_swapfile:
-  path: /swapfile
-  state: absent
-```
-
-- **Resize:** the role fails if the file exists with a different size. Apply `state: absent`, then `state: present` with the new size. No reboot is needed.
-- **Change of `path`:** the old file stays active and in `fstab`. Remove it first with `state: absent` at the old path.
-- **Interrupted run:** if the connection is lost while the file is being built, `swapon` can later fail with "read swap header failed". Apply `state: absent`, then `state: present`.
-- **btrfs** is not supported: the role fails if the file's directory is on btrfs.
-
 ### Manage kernel modules (`modprobe`)
 Use the list `linux_modprobe_load` to specify the kernel modules to be loaded on the host.
 
@@ -204,6 +174,36 @@ linux_sysctl_config_dropin_files:
   - file: "99-tuning.conf"
     state: absent
 ```
+
+### Manage a swap file
+Use the dictionary `linux_swapfile` to create or remove one swap file. The role manages only this file: zram, swap partitions and LVM swap are left alone.
+
+Fields:
+- `path` (mandatory): absolute path to the swap file;
+- `size_mb` (mandatory with `state: present`): size in MiB, an integer greater than 0;
+- `mount_opts` (optional): options of the `fstab` line, `defaults` if not set;
+- `state` (optional): `present` (default) or `absent`.
+
+With `state: present`, the role creates the file if it's missing (`dd`, `root:root` `0600`, `mkswap`), enables it and adds it to `fstab`. On later runs it only repairs what is missing (owner and mode, `swapon`, the `fstab` line). If building the file fails, the role deletes it and fails.
+
+```yaml
+linux_swapfile:
+  path: /swapfile
+  size_mb: 4096
+```
+
+With `state: absent`, the role disables the file (`swapoff`), removes its `fstab` line and deletes it. `swapoff` fails when the memory can't hold the pages in the swap file: then nothing is deleted.
+
+```yaml
+linux_swapfile:
+  path: /swapfile
+  state: absent
+```
+
+- **Resize:** the role fails if the file exists with a different size. Apply `state: absent`, then `state: present` with the new size. No reboot is needed.
+- **Change of `path`:** the old file stays active and in `fstab`. Remove it first with `state: absent` at the old path.
+- **Interrupted run:** if the connection is lost while the file is being built, `swapon` can later fail with "read swap header failed". Apply `state: absent`, then `state: present`.
+- **btrfs** is not supported: the role fails if the file's directory is on btrfs.
 
 ### Hardening presets
 The role ships two optional drop-ins in its `files/` directory:

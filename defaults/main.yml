@@ -18,9 +18,6 @@ linux_sshd_config: {}
 # sshd drop-in files to upload or remove.
 linux_sshd_config_dropin_files: []
 
-# Swap file to create or remove.
-linux_swapfile: {}
-
 # Kernel modules to load.
 linux_modprobe_load: []
 
@@ -32,3 +29,6 @@ linux_sysctl_params: {}
 
 # sysctl drop-in files to upload or remove.
 linux_sysctl_config_dropin_files: []
+
+# Swap file to create or remove.
+linux_swapfile: {}
