@@ -1,48 +1,34 @@
 ---
 
-# Reboot the host at the end of the role, on every run where this is true.
+# Reboot at the end of the role, on every run where true.
 linux_force_reboot: false
 
-# Specify the list of packages to install.
-# To remove packages, use the field `state=absent`.
-# Example:
-#   linux_packages:
-#     - { name: pkg_name, state: absent }
+# Packages to install or remove.
 linux_packages: []
 
-# Whether to purge snapd and all snaps (Debian-family hosts).
+# Purge snapd and all snaps (Debian family).
 linux_remove_snapd: false
 
-# Setup the hostname on the host.
+# Hostname; empty leaves it unchanged.
 linux_hostname: ""
 
-# Specify sshd keywords with quoted scalar values, written to the role's
-# drop-in /etc/ssh/sshd_config.d/10-ansible.conf.
+# sshd keywords, written to /etc/ssh/sshd_config.d/10-ansible.conf.
 linux_sshd_config: {}
 
-# Specify the custom sshd_config dropin files to upload on the remote host.
-# To remove dropin files from the remote host, use the field `state=absent`.
+# sshd drop-in files to upload or remove.
 linux_sshd_config_dropin_files: []
 
-# Swap file managed by the role.
-# Example:
-#   linux_swapfile: { path: /swapfile, size_mb: 4096 }
+# Swap file to create or remove.
 linux_swapfile: {}
 
-# Specify the list of kernel modules to load.
-# To provide also module parameters, use the field `params`.
-# Example:
-#   linux_modprobe_load:
-#     - { name: "MODULE_NAME", params: "SPACE_SEPARATED_PARAMS" }
+# Kernel modules to load.
 linux_modprobe_load: []
 
-# Specify the list of kernel modules to blacklist.
+# Kernel modules to blacklist.
 linux_modprobe_blacklist: []
 
-# Specify kernel parameters as key-value entries, written to the role's
-# drop-in /etc/sysctl.d/90-ansible.conf.
+# Kernel parameters, written to /etc/sysctl.d/90-ansible.conf.
 linux_sysctl_params: {}
 
-# Specify the custom sysctl dropin files to upload on the remote host.
-# To remove dropin files from the remote host, use the field `state=absent`.
+# sysctl drop-in files to upload or remove.
 linux_sysctl_config_dropin_files: []

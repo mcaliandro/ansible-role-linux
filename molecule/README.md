@@ -37,6 +37,8 @@ Test machines, one per supported release (Debian 12, Debian 13, Ubuntu 24.04, Ub
 
 Each scenario runs on all four supported releases.
 
+The converge playbooks don't set `force_handlers`: a failure in converge skips the handlers already notified, which is fine on throwaway machines. Real plays should set it (see the role's README, "Example Playbook").
+
 ## Describe the machines: `inventory.yml`
 
 Each scenario reads `molecule/<scenario>/inventory.yml`. The file is **not committed** (`.gitignore`): it describes your machines, not the role. Create it before the first run, one host per release:
