@@ -14,7 +14,7 @@
   loop_control:
     label: "{{ item.key }}"
 
-- name: "SSH daemon: write settings to the role's dropin file"
+- name: "SSH daemon: write settings to the role's drop-in file"
   ansible.builtin.template:
     src: sshd_config.conf.j2
     dest: "{{ __linux_sshd_config_file }}"
@@ -25,24 +25,24 @@
   notify: Restart SSH
   when: linux_sshd_config | length > 0
 
-- name: "SSH daemon: remove the role's dropin file"
+- name: "SSH daemon: remove the role's drop-in file"
   ansible.builtin.file:
     path: "{{ __linux_sshd_config_file }}"
     state: absent
   notify: Restart SSH
   when: linux_sshd_config | length == 0
 
-- name: "SSH daemon: remove dropin files"
+- name: "SSH daemon: remove drop-in files"
   ansible.builtin.file:
-    path: "/etc/ssh/sshd_config.d/{{ item.file | basename }}"
+    path: "{{ __linux_sshd_config_dir }}/{{ item.file | basename }}"
     state: absent
   loop: "{{ linux_sshd_config_dropin_files | selectattr('state', 'defined') | selectattr('state', '==', 'absent') }}"
   notify: Restart SSH
 
-- name: "SSH daemon: upload dropin files"
+- name: "SSH daemon: upload drop-in files"
   ansible.builtin.copy:
     src: "{{ item.file | default(item) }}"
-    dest: "/etc/ssh/sshd_config.d/{{ item.file | default(item) | basename }}"
+    dest: "{{ __linux_sshd_config_dir }}/{{ item.file | default(item) | basename }}"
     owner: root
     group: root
     mode: "0644"
