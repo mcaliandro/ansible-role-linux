@@ -2,39 +2,40 @@ Ansible role for Linux hosts
 =========
 
 This role provides a generic management of Linux hosts. Here, a list of supported actions:
-- setup a hostname;
 - installation and removal of packages;
-- disable active swaps;
-- create and configure swap file;
-- setup kernel settings using `sysctl`;
-- load and blacklist kernel modules using `modprobe`.
+- removal of snapd and all snaps;
+- setup of the hostname;
+- OpenSSH server settings and drop-in files;
+- creation and removal of a swap file;
+- loading and blacklisting of kernel modules (`modprobe`);
+- kernel settings and drop-in files (`sysctl`);
+- optional hardening presets for sshd and sysctl;
+- reboot on request (`linux_force_reboot`).
 
 
 Requirements
 ------------
 
-The role expects a standard base system with `coreutils`, `util-linux`, `kmod` and `procps` (`procps-ng` on RedHat), present on every supported release.
-When `linux_sshd_config` or `linux_sshd_config_dropin_files` is set, `openssh-server` must be installed: add it to `linux_packages` if needed, since packages are installed before the sshd tasks.
+On the control node:
+- ansible-core 2.18 or newer (required by the pinned `community.general` 13.4.0);
+- the collections in `requirements.yml`:
+  - [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html) 2.2.2, for the [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module (swap file in `fstab`);
+  - [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html) 13.4.0, for the [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module (kernel modules).
 
-See `requirements.yml`.
+  To install them:
+  ```shell
+  ansible-galaxy collection install -r requirements.yml
+  ```
 
-From collection [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html), version 2.2.2:
-- [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module to add the swap file to `fstab`.
-
-From collection [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html), version 13.4.0:
-- [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module to manage kernel modules.
-
-To install them:
-```shell
-ansible-galaxy collection install -r requirements.yml
-```
+On the host:
+- a standard base system with `coreutils`, `util-linux`, `kmod` and `procps` (`procps-ng` on RedHat), present on every supported release;
+- `openssh-server`, when `linux_sshd_config` or `linux_sshd_config_dropin_files` is set: add it to `linux_packages` if needed, since packages are installed before the sshd tasks.
 
 
 Role Variables
 --------------
 
-A description of the settable variables for this role (see `defaults/main.yml` and `vars/main.yml`).
-Names starting with `__` are internal: don't set them.
+The variables you can set are in `defaults/main.yml`, with their default values, and are described below.
 
 ### Force reboot
 The role never reboots the host by itself. Set `linux_force_reboot: true` to reboot it at the end of the role, after all its changes are applied.
@@ -45,18 +46,16 @@ Use it to restore the kernel defaults after removing a sysctl setting, and to ap
 linux_force_reboot: false
 ```
 
-### Setup hostname
-Setup `linux_hostname` variable to configure the hostname on the host.
-By default, the variable is set to "empty", so the role does not try to change the hostname currently set on the host.
+### Set up the hostname
+Set `linux_hostname` to configure the hostname on the host.
+By default, the variable is empty, so the role does not change the hostname currently set on the host.
 ```yaml
 linux_hostname: ""
 ```
 
 ### Remove snapd
-Set `linux_remove_snapd: true` to purge the `snapd` package and every installed snap
-(`/snap`, `/var/snap` and `/var/lib/snapd` go with it). Meant for Ubuntu, where snapd is
-preinstalled; it works on any Debian-based host where snapd is installed, and has no
-effect on other distributions.
+Set `linux_remove_snapd: true` to purge the `snapd` package and every installed snap (`/snap`, `/var/snap` and `/var/lib/snapd` go with it).
+Meant for Ubuntu, where snapd is preinstalled; it works on any Debian-based host where snapd is installed, and has no effect on other distributions.
 
 - The removal runs on every play: if snapd comes back, it is removed again.
 - Packages that depend on snapd (e.g. Ubuntu's transitional `firefox`) are removed with it.
@@ -78,7 +77,7 @@ linux_packages:
   - python3-pip
 ```
 
-If you need to remove a package, you need to specify both `name=PACKAGE_NAME` and `state=absent` fields.
+If you need to remove a package, you need to specify both `name: PACKAGE_NAME` and `state: absent` fields.
 In this example, the role removes `httpd` package first and then installs `nginx` package:
 ```yaml
 linux_packages:
@@ -106,7 +105,7 @@ linux_sshd_config:
 
 To upload `sshd_config` drop-in files to the remote host, list them in `linux_sshd_config_dropin_files`.
 You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
-Drop-in files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
+Drop-in files on the remote host can be removed by specifying both `file: FILENAME` and `state: absent` fields.
 
 In this example, the drop-in `20-hardening.conf` is uploaded into `/etc/ssh/sshd_config.d/` (named after `10-ansible.conf`, so `linux_sshd_config` takes precedence for the same keywords), while `50-cloud-init.conf` is removed from the same directory:
 ```yaml
@@ -156,6 +155,8 @@ linux_modprobe_load:
   - br_netfilter
 ```
 
+The role loads each module and makes it persistent: `/etc/modules-load.d/<module>.conf`, plus `/etc/modprobe.d/<module>.conf` with its `params`.
+
 If you need to specify also the module's parameters, use the field `params` (see `community.general.modprobe` module's parameter called [params](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html#parameter-params)).
 
 For example:
@@ -172,6 +173,8 @@ For example:
 linux_modprobe_blacklist:
   - usb-storage
 ```
+
+The role writes `/etc/modprobe.d/ansible_blacklist.conf` and unloads each module: a module in use makes the run fail. An empty list removes the file.
 
 Modules loaded from the initramfs are not supported: they would need the initramfs to be rebuilt (`update-initramfs -u`), which the role doesn't do.
 
@@ -190,9 +193,9 @@ linux_sysctl_params:
   net.ipv6.conf.all.forwarding: "1"
 ```
 
-If you prefer to upload custom `sysctl` dropin files to the remote host, specify them using the list `linux_sysctl_config_dropin_files`.
-You can store your dropin files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
-Dropin files on the remote host can be removed by specifying both `file=FILENAME` and `state=absent` fields.
+To upload `sysctl` drop-in files to the remote host, list them in `linux_sysctl_config_dropin_files`.
+You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
+Drop-in files on the remote host can be removed by specifying both `file: FILENAME` and `state: absent` fields.
 
 In this example, the drop-in `10-security.conf` is uploaded into `/etc/sysctl.d/` (named before `90-ansible.conf`, so `linux_sysctl_params` takes precedence for the same keys), while `99-tuning.conf` is removed from the same directory:
 ```yaml
@@ -203,19 +206,22 @@ linux_sysctl_config_dropin_files:
 ```
 
 ### Hardening presets
-The role ships two optional drop-ins in its `files/` directory. They are applied only if you list them:
-```yaml
-linux_sshd_config_dropin_files:
-  - 20-sshd-hardening.conf
-linux_sysctl_config_dropin_files:
-  - 60-sysctl-hardening.conf
-```
-
+The role ships two optional drop-ins in its `files/` directory:
 - `20-sshd-hardening.conf`: key-only login, no root login, shorter login timeouts, verbose logging, weak key exchanges and MACs removed from the defaults.
 - `60-sysctl-hardening.conf`: no ICMP redirects or source routing, logging of martian packets, kernel pointers and `dmesg` hidden from unprivileged users, no core dumps of setuid programs. It needs IPv6 enabled: on hosts booted with `ipv6.disable=1` the file is refused.
-- Each file says in its comments which guidelines it follows and what a CIS audit still needs. They don't make a host compliant on their own.
-- `linux_sshd_config` and `linux_sysctl_params` take precedence over the presets for the same keys (see the order rules above).
-- **Warning:** the sshd preset turns off password and root login. Make sure the user Ansible connects with has an SSH key and is not `root`, or override with `linux_sshd_config` (e.g. `PermitRootLogin: "prohibit-password"`).
+
+They are applied only if you list them:
+```yaml
+linux_sshd_config_dropin_files:
+  - "20-sshd-hardening.conf"
+linux_sysctl_config_dropin_files:
+  - "60-sysctl-hardening.conf"
+```
+
+Each file says in its comments which guidelines it follows and what a CIS audit still needs. They don't make a host compliant on their own.
+`linux_sshd_config` and `linux_sysctl_params` take precedence over the presets for the same keys (see the order rules above).
+
+**Warning:** the sshd preset turns off password and root login. Make sure the user Ansible connects with has an SSH key and is not `root`, or override with `linux_sshd_config` (e.g. `PermitRootLogin: "prohibit-password"`).
 
 For kernel modules, an example `linux_modprobe_blacklist` with rarely used filesystems and network protocols (CIS):
 ```yaml
@@ -243,6 +249,8 @@ None.
 Example Playbook
 ----------------
 
+The role restarts sshd and reloads sysctl through handlers. If a task fails on a host, Ansible skips handlers already notified: it's recommended to set `force_handlers: true` in the play.
+
 ```yaml
 # Usage:
 #   ansible-playbook -l <host/group> linux.yml
@@ -250,6 +258,7 @@ Example Playbook
 - name: Manage Linux hosts
   hosts: all
   become: true
+  force_handlers: true
 
   roles:
     - mcaliandro.linux
@@ -269,7 +278,7 @@ The RedHat family is compatible but untested.
 License
 -------
 
-Apache License
+Apache-2.0 (see `LICENSE`).
 
 
 Author Information
