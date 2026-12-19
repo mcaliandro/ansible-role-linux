@@ -3,14 +3,14 @@
 - name: Include OS specific variables
   ansible.builtin.include_vars: "vars/{{ ansible_facts.os_family }}.yml"
 
-- name: Manage packages installation and removal
+- name: "Packages: install and remove"
   ansible.builtin.package:
     name: "{{ item.name | default(item) }}"
     state: "{{ item.state | default('present') }}"
   loop: "{{ linux_packages }}"
   when: linux_packages | length > 0
 
-- name: Purge snapd and all installed snaps
+- name: "Snapd: purge snapd and all snaps"
   ansible.builtin.apt:
     name: snapd
     state: absent
@@ -20,30 +20,31 @@
     - ansible_facts.os_family == "Debian"
     - linux_remove_snapd | bool
 
-- name: Setup hostname
+- name: "Hostname: set the hostname"
   ansible.builtin.hostname:
     name: "{{ linux_hostname }}"
   when: linux_hostname | length > 0
 
-- name: Include tasks to configure SSH server
+- name: Include the SSH daemon tasks
   ansible.builtin.include_tasks: sshd.yml
 
-- name: Include tasks to manage kernel modules
+- name: Include the modprobe tasks
   ansible.builtin.include_tasks: modprobe.yml
 
-- name: Include tasks to configure kernel parameters
+- name: Include the sysctl tasks
   ansible.builtin.include_tasks: sysctl.yml
 
-- name: Include tasks to manage the swap file
+- name: Include the swap file tasks
   ansible.builtin.include_tasks: swapfile.yml
   vars:
     __linux_swapfile_path: "{{ linux_swapfile.path }}"
+    __linux_swapfile_size_mb: "{{ linux_swapfile.size_mb | default(0) | int }}"
     __linux_swapfile_absent: "{{ linux_swapfile.state | default('present') == 'absent' }}"
   when: linux_swapfile | length > 0
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
 
-- name: Reboot the host (linux_force_reboot)
+- name: Reboot the host
   ansible.builtin.reboot:
   when: linux_force_reboot | bool

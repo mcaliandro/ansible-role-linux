@@ -1,5 +1,7 @@
 ---
 
-__linux_sshd_config_file: /etc/ssh/sshd_config.d/10-ansible.conf
+__linux_sshd_config_dir: /etc/ssh/sshd_config.d
+__linux_sshd_config_file: "{{ __linux_sshd_config_dir }}/10-ansible.conf"
 
-__linux_sysctl_config_file: /etc/sysctl.d/90-ansible.conf
+__linux_sysctl_config_dir: /etc/sysctl.d
+__linux_sysctl_config_file: "{{ __linux_sysctl_config_dir }}/90-ansible.conf"

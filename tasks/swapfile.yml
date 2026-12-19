@@ -1,15 +1,24 @@
 ---
 
-- name: "Swap file: check settings"
+- name: "Swap file: check the path"
   ansible.builtin.assert:
     that:
       - linux_swapfile.path is defined
       - linux_swapfile.path is string
       - linux_swapfile.path is abs
-      - __linux_swapfile_absent or (linux_swapfile.size_mb is defined and linux_swapfile.size_mb | int > 0)
-    fail_msg: >-
-      Error: 'linux_swapfile.path' must be an absolute path, and 'linux_swapfile.size_mb' must be an integer
-      greater than 0 when 'linux_swapfile.state' is 'present'.
+    fail_msg: "Error: 'linux_swapfile.path' must be an absolute path."
+    quiet: true
+
+- name: "Swap file: check the state"
+  ansible.builtin.assert:
+    that: linux_swapfile.state | default('present') in ['present', 'absent']
+    fail_msg: "Error: 'linux_swapfile.state' must be 'present' or 'absent'."
+    quiet: true
+
+- name: "Swap file: check the size"
+  ansible.builtin.assert:
+    that: __linux_swapfile_absent or __linux_swapfile_size_mb > 0
+    fail_msg: "Error: 'linux_swapfile.size_mb' must be an integer greater than 0 when 'linux_swapfile.state' is 'present'."
     quiet: true
 
 - name: "Swap file: read the file"
@@ -19,14 +28,14 @@
   register: __linux_swapfile_stat
 
 - name: "Swap file: read active swap areas"
-  ansible.builtin.slurp:
-    src: /proc/swaps
-  register: __linux_swapfile_swaps
+  ansible.builtin.command:
+    argv: [swapon, --show=NAME, --noheadings]
+  changed_when: false
+  check_mode: false
+  register: __linux_swapfile_active
 
 - name: "Swap file: create, enable and persist"
   when: not __linux_swapfile_absent
-  vars:
-    __linux_swapfile_active: "{{ __linux_swapfile_path in ((__linux_swapfile_swaps.content | b64decode).splitlines()[1:] | map('split') | map('first')) }}"
   block:
     - name: "Swap file: read the filesystem of its directory"
       ansible.builtin.command:
@@ -40,12 +49,14 @@
         fail_msg: "Error: '{{ __linux_swapfile_path | dirname }}' is on btrfs, which this role does not support for swap files."
         quiet: true
 
-    - name: "Swap file: check the size"
+    - name: "Swap file: check the size of the existing file"
       ansible.builtin.assert:
-        that: not __linux_swapfile_stat.stat.exists or __linux_swapfile_stat.stat.size == linux_swapfile.size_mb | int * 1048576
-        fail_msg: >-
-          Error: '{{ __linux_swapfile_path }}' exists with a different size. To resize it, apply
-          'state: absent', then 'state: present' with the new 'size_mb'.
+        that: >-
+          not __linux_swapfile_stat.stat.exists or
+          __linux_swapfile_stat.stat.size == __linux_swapfile_size_mb * 1048576
+        fail_msg: |-
+          Error: '{{ __linux_swapfile_path }}' exists with a different size.
+          To resize it, apply 'state: absent', then 'state: present' with the new 'size_mb'.
         quiet: true
 
     - name: "Swap file: build the file"
@@ -53,15 +64,8 @@
       block:
         - name: "Swap file: allocate with dd"
           ansible.builtin.command:
-            argv: [dd, if=/dev/zero, "of={{ __linux_swapfile_path }}", bs=1M, "count={{ linux_swapfile.size_mb | int }}"]
-            creates: "{{ __linux_swapfile_path }}"
-
-        - name: "Swap file: restrict access"
-          ansible.builtin.file:
-            path: "{{ __linux_swapfile_path }}"
-            owner: root
-            group: root
-            mode: "0600"
+            argv: [dd, if=/dev/zero, "of={{ __linux_swapfile_path }}", bs=1M, "count={{ __linux_swapfile_size_mb }}"]
+          changed_when: true
 
         - name: "Swap file: format with mkswap"
           ansible.builtin.command:
@@ -88,7 +92,7 @@
       ansible.builtin.command:
         argv: [swapon, "{{ __linux_swapfile_path }}"]
       changed_when: true
-      when: not __linux_swapfile_active
+      when: __linux_swapfile_path not in __linux_swapfile_active.stdout_lines
 
     - name: "Swap file: persist in fstab"
       ansible.posix.mount:
@@ -100,14 +104,12 @@
 
 - name: "Swap file: disable and remove"
   when: __linux_swapfile_absent
-  vars:
-    __linux_swapfile_active: "{{ __linux_swapfile_path in ((__linux_swapfile_swaps.content | b64decode).splitlines()[1:] | map('split') | map('first')) }}"
   block:
     - name: "Swap file: disable with swapoff"
       ansible.builtin.command:
         argv: [swapoff, "{{ __linux_swapfile_path }}"]
       changed_when: true
-      when: __linux_swapfile_active
+      when: __linux_swapfile_path in __linux_swapfile_active.stdout_lines
 
     - name: "Swap file: remove from fstab"
       ansible.posix.mount:
