@@ -4,6 +4,9 @@
 linux_force_reboot: false
 
 # Packages to install or remove.
+# Example:
+#   - { name: nginx }
+#   - { name: httpd, state: absent }
 linux_packages: []
 
 # Purge snapd and all snaps (Debian family).
@@ -13,22 +16,41 @@ linux_remove_snapd: false
 linux_hostname: ""
 
 # sshd keywords, written to /etc/ssh/sshd_config.d/10-ansible.conf.
+# Example:
+#   PermitRootLogin: "no"
+#   MaxAuthTries: "4"
 linux_sshd_config: {}
 
 # sshd drop-in files to upload or remove.
+# Example:
+#   - { file: 20-sshd-hardening.conf }
+#   - { file: 50-cloud-init.conf, state: absent }
 linux_sshd_config_dropin_files: []
 
 # Kernel modules to load.
+# Example:
+#   - { name: overlay }
+#   - { name: MODULE_NAME, params: "SPACE_SEPARATED_PARAMS" }
 linux_modprobe_load: []
 
 # Kernel modules to blacklist.
+# Example:
+#   - usb-storage
 linux_modprobe_blacklist: []
 
 # Kernel parameters, written to /etc/sysctl.d/90-ansible.conf.
+# Example:
+#   net.ipv4.ip_forward: "1"
 linux_sysctl_params: {}
 
 # sysctl drop-in files to upload or remove.
+# Example:
+#   - { file: 60-sysctl-hardening.conf }
+#   - { file: 99-tuning.conf, state: absent }
 linux_sysctl_config_dropin_files: []
 
 # Swap file to create or remove.
+# Example:
+#   path: /swapfile
+#   size_mb: 4096
 linux_swapfile: {}

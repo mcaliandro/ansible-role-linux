@@ -31,7 +31,7 @@ Test machines, one per supported release (Debian 12, Debian 13, Ubuntu 24.04, Ub
 
 | Scenario | Tests | Machine needs |
 |---|---|---|
-| `default` | everything that needs no extra hardware: packages, hostname, sshd settings and drop-ins, kernel modules, sysctl settings and drop-ins | none |
+| `default` | everything that needs no extra hardware: packages, hostname, sshd settings and drop-ins, kernel modules, sysctl settings and drop-ins, refused input | none |
 | `snapd` | snapd removal: `prepare.yml` installs snapd and a snap first | none |
 | `swap` | the swap file: creation, a refused size change, removal (`side_effect` step) | no swap configured |
 

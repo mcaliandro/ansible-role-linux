@@ -11,6 +11,8 @@
           ansible.builtin.include_role:
             name: mcaliandro.linux
           vars:
+            linux_packages:
+              - name: sl
             linux_swapfile:
               path: /swapfile
               size_mb: 256
@@ -22,6 +24,15 @@
         - name: The role failed with the size message
           ansible.builtin.assert:
             that: "'state: absent' in (ansible_failed_result.msg | default(''))"
+
+    - name: Look for the package after the size change
+      ansible.builtin.stat:
+        path: /var/lib/dpkg/info/sl.list
+      register: package
+
+    - name: The size change is refused before packages are installed
+      ansible.builtin.assert:
+        that: not package.stat.exists
 
     - name: Read the swap file after the size change
       ansible.builtin.stat:

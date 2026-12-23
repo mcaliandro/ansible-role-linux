@@ -1,19 +1,5 @@
 ---
 
-- name: "SSH daemon: check settings"
-  ansible.builtin.assert:
-    that:
-      - item.value is string or item.value is number
-      - item.value is not boolean
-      - item.key | lower not in ['match', 'include']
-    fail_msg: >-
-      Error: '{{ item.key }}' in 'linux_sshd_config' must be a quoted string or a number, and must not be Match or Include.
-      Tip: put multi-valued keywords, Match blocks and other advanced settings in 'linux_sshd_config_dropin_files'.
-    quiet: true
-  loop: "{{ linux_sshd_config | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-
 - name: "SSH daemon: write settings to the role's drop-in file"
   ansible.builtin.template:
     src: sshd_config.conf.j2
@@ -41,8 +27,8 @@
 
 - name: "SSH daemon: upload drop-in files"
   ansible.builtin.copy:
-    src: "{{ item.file | default(item) }}"
-    dest: "{{ __linux_sshd_config_dir }}/{{ item.file | default(item) | basename }}"
+    src: "{{ item.file }}"
+    dest: "{{ __linux_sshd_config_dir }}/{{ item.file | basename }}"
     owner: root
     group: root
     mode: "0644"
