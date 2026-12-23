@@ -17,7 +17,7 @@ Requirements
 ------------
 
 On the control node:
-- ansible-core 2.18 or newer (required by the pinned `community.general` 13.4.0);
+- ansible-core 2.20 or newer (required for Python 3.14 on Ubuntu 26.04);
 - the collections in `requirements.yml`:
   - [ansible.posix](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/index.html) 2.2.2, for the [mount](https://docs.ansible.com/projects/ansible/latest/collections/ansible/posix/mount_module.html) module (swap file in `fstab`);
   - [community.general](https://docs.ansible.com/projects/ansible/latest/collections/community/general/index.html) 13.4.0, for the [modprobe](https://docs.ansible.com/projects/ansible/latest/collections/community/general/modprobe_module.html) module (kernel modules).
