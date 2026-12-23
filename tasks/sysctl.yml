@@ -27,8 +27,8 @@
 
 - name: "Sysctl: upload drop-in files"
   ansible.builtin.copy:
-    src: "{{ item.file | default(item) }}"
-    dest: "{{ __linux_sysctl_config_dir }}/{{ item.file | default(item) | basename }}"
+    src: "{{ item.file }}"
+    dest: "{{ __linux_sysctl_config_dir }}/{{ item.file | basename }}"
     owner: root
     group: root
     mode: "0644"

@@ -1,32 +1,5 @@
 ---
 
-- name: "Swap file: check the path"
-  ansible.builtin.assert:
-    that:
-      - linux_swapfile.path is defined
-      - linux_swapfile.path is string
-      - linux_swapfile.path is abs
-    fail_msg: "Error: 'linux_swapfile.path' must be an absolute path."
-    quiet: true
-
-- name: "Swap file: check the state"
-  ansible.builtin.assert:
-    that: linux_swapfile.state | default('present') in ['present', 'absent']
-    fail_msg: "Error: 'linux_swapfile.state' must be 'present' or 'absent'."
-    quiet: true
-
-- name: "Swap file: check the size"
-  ansible.builtin.assert:
-    that: __linux_swapfile_absent or __linux_swapfile_size_mb > 0
-    fail_msg: "Error: 'linux_swapfile.size_mb' must be an integer greater than 0 when 'linux_swapfile.state' is 'present'."
-    quiet: true
-
-- name: "Swap file: read the file"
-  ansible.builtin.stat:
-    path: "{{ __linux_swapfile_path }}"
-    get_checksum: false
-  register: __linux_swapfile_stat
-
 - name: "Swap file: read active swap areas"
   ansible.builtin.command:
     argv: [swapon, --show=NAME, --noheadings]
@@ -37,34 +10,12 @@
 - name: "Swap file: create, enable and persist"
   when: not __linux_swapfile_absent
   block:
-    - name: "Swap file: read the filesystem of its directory"
-      ansible.builtin.command:
-        argv: [stat, --file-system, --format=%T, "{{ __linux_swapfile_path | dirname }}"]
-      changed_when: false
-      register: __linux_swapfile_fstype
-
-    - name: "Swap file: check the filesystem"
-      ansible.builtin.assert:
-        that: __linux_swapfile_fstype.stdout != "btrfs"
-        fail_msg: "Error: '{{ __linux_swapfile_path | dirname }}' is on btrfs, which this role does not support for swap files."
-        quiet: true
-
-    - name: "Swap file: check the size of the existing file"
-      ansible.builtin.assert:
-        that: >-
-          not __linux_swapfile_stat.stat.exists or
-          __linux_swapfile_stat.stat.size == __linux_swapfile_size_mb * 1048576
-        fail_msg: |-
-          Error: '{{ __linux_swapfile_path }}' exists with a different size.
-          To resize it, apply 'state: absent', then 'state: present' with the new 'size_mb'.
-        quiet: true
-
     - name: "Swap file: build the file"
       when: not __linux_swapfile_stat.stat.exists
       block:
         - name: "Swap file: allocate with dd"
           ansible.builtin.command:
-            argv: [dd, if=/dev/zero, "of={{ __linux_swapfile_path }}", bs=1M, "count={{ __linux_swapfile_size_mb }}"]
+            argv: [dd, if=/dev/zero, "of={{ __linux_swapfile_path }}", bs=1M, "count={{ linux_swapfile.size_mb }}"]
           changed_when: true
 
         - name: "Swap file: format with mkswap"

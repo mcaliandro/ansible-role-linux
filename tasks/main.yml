@@ -3,9 +3,12 @@
 - name: Include OS specific variables
   ansible.builtin.include_vars: "vars/{{ ansible_facts.os_family }}.yml"
 
+- name: Include the input checks
+  ansible.builtin.include_tasks: check.yml
+
 - name: "Packages: install and remove"
   ansible.builtin.package:
-    name: "{{ item.name | default(item) }}"
+    name: "{{ item.name }}"
     state: "{{ item.state | default('present') }}"
   loop: "{{ linux_packages }}"
   when: linux_packages | length > 0
@@ -38,7 +41,6 @@
   ansible.builtin.include_tasks: swapfile.yml
   vars:
     __linux_swapfile_path: "{{ linux_swapfile.path }}"
-    __linux_swapfile_size_mb: "{{ linux_swapfile.size_mb | default(0) | int }}"
     __linux_swapfile_absent: "{{ linux_swapfile.state | default('present') == 'absent' }}"
   when: linux_swapfile | length > 0
 

@@ -36,6 +36,7 @@ Role Variables
 --------------
 
 The variables you can set are in `defaults/main.yml`, with their default values, and are described below.
+The role checks them before it changes the host: a wrong value or a misspelled field stops the run.
 
 ### Force reboot
 The role never reboots the host by itself. Set `linux_force_reboot: true` to reboot it at the end of the role, after all its changes are applied.
@@ -70,20 +71,23 @@ linux_remove_snapd: false
 Use the list `linux_packages` to specify the packages to be installed or removed.
 This role uses [ansible.builtin.package](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/package_module.html) module to manage packages without the need to specify the package manager module (`apt`, `dnf`, etc.).
 
+Fields:
+- `name` (mandatory): name of the package;
+- `state` (optional): `present` (default), `absent` or `latest`.
+
 For example:
 ```yaml
 linux_packages:
-  - python3
-  - python3-pip
+  - name: python3
+  - name: python3-pip
 ```
 
-If you need to remove a package, you need to specify both `name: PACKAGE_NAME` and `state: absent` fields.
 In this example, the role removes `httpd` package first and then installs `nginx` package:
 ```yaml
 linux_packages:
   - name: httpd
     state: absent
-  - nginx
+  - name: nginx
 ```
 
 ### Configure OpenSSH server (`sshd_config`)
@@ -105,12 +109,15 @@ linux_sshd_config:
 
 To upload `sshd_config` drop-in files to the remote host, list them in `linux_sshd_config_dropin_files`.
 You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
-Drop-in files on the remote host can be removed by specifying both `file: FILENAME` and `state: absent` fields.
+
+Fields:
+- `file` (mandatory): the file to upload, or the name of the file to remove. Each name can be listed only once and can't be `10-ansible.conf`; a file to upload must exist and its name must end in `.conf`;
+- `state` (optional): `present` (default) or `absent`.
 
 In this example, the drop-in `20-hardening.conf` is uploaded into `/etc/ssh/sshd_config.d/` (named after `10-ansible.conf`, so `linux_sshd_config` takes precedence for the same keywords), while `50-cloud-init.conf` is removed from the same directory:
 ```yaml
 linux_sshd_config_dropin_files:
-  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/20-hardening.conf"
+  - file: "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sshd_config.d/20-hardening.conf"
   - file: "50-cloud-init.conf"
     state: absent
 ```
@@ -118,11 +125,15 @@ linux_sshd_config_dropin_files:
 ### Manage kernel modules (`modprobe`)
 Use the list `linux_modprobe_load` to specify the kernel modules to be loaded on the host.
 
+Fields:
+- `name` (mandatory): name of the module;
+- `params` (optional): parameters of the module, separated by spaces.
+
 For example:
 ```yaml
 linux_modprobe_load:
-  - overlay
-  - br_netfilter
+  - name: overlay
+  - name: br_netfilter
 ```
 
 The role loads each module and makes it persistent: `/etc/modules-load.d/<module>.conf`, plus `/etc/modprobe.d/<module>.conf` with its `params`.
@@ -152,6 +163,7 @@ Modules loaded from the initramfs are not supported: they would need the initram
 Use the dictionary `linux_sysctl_params` to set kernel parameters. The role writes them to `/etc/sysctl.d/90-ansible.conf`, a file it owns: a key removed from the dictionary is removed from the file, and an empty dictionary removes the file. `/etc/sysctl.conf` is not edited.
 
 - Files in `/etc/sysctl.d/`, `/run/sysctl.d/` and `/usr/lib/sysctl.d/` are applied in name order and the last value wins: files named after `90-ansible.conf` (such as `99-sysctl.conf`, the link to `/etc/sysctl.conf`, or a distribution's `99-*` file) override the role's file.
+- Values are numbers or quoted strings: unquoted YAML booleans are refused.
 - Every file is checked with `sysctl -p` before it is written (the check already applies the values).
 - Removing a key or a drop-in takes effect at the next reboot: use `linux_force_reboot: true` to restore the kernel defaults.
 
@@ -165,12 +177,15 @@ linux_sysctl_params:
 
 To upload `sysctl` drop-in files to the remote host, list them in `linux_sysctl_config_dropin_files`.
 You can store your drop-in files within `files/` directory of this role, or in a sub-path of your Ansible project's `inventory_dir` path.
-Drop-in files on the remote host can be removed by specifying both `file: FILENAME` and `state: absent` fields.
+
+Fields:
+- `file` (mandatory): the file to upload, or the name of the file to remove. Each name can be listed only once and can't be `90-ansible.conf`; a file to upload must exist and its name must end in `.conf`;
+- `state` (optional): `present` (default) or `absent`.
 
 In this example, the drop-in `10-security.conf` is uploaded into `/etc/sysctl.d/` (named before `90-ansible.conf`, so `linux_sysctl_params` takes precedence for the same keys), while `99-tuning.conf` is removed from the same directory:
 ```yaml
 linux_sysctl_config_dropin_files:
-  - "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sysctl.d/10-security.conf"
+  - file: "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/sysctl.d/10-security.conf"
   - file: "99-tuning.conf"
     state: absent
 ```
@@ -179,7 +194,7 @@ linux_sysctl_config_dropin_files:
 Use the dictionary `linux_swapfile` to create or remove one swap file. The role manages only this file: zram, swap partitions and LVM swap are left alone.
 
 Fields:
-- `path` (mandatory): absolute path to the swap file;
+- `path` (mandatory, unless the dictionary is empty): absolute path to the swap file;
 - `size_mb` (mandatory with `state: present`): size in MiB, an integer greater than 0;
 - `mount_opts` (optional): options of the `fstab` line, `defaults` if not set;
 - `state` (optional): `present` (default) or `absent`.
@@ -213,9 +228,9 @@ The role ships two optional drop-ins in its `files/` directory:
 They are applied only if you list them:
 ```yaml
 linux_sshd_config_dropin_files:
-  - "20-sshd-hardening.conf"
+  - file: "20-sshd-hardening.conf"
 linux_sysctl_config_dropin_files:
-  - "60-sysctl-hardening.conf"
+  - file: "60-sysctl-hardening.conf"
 ```
 
 Each file says in its comments which guidelines it follows and what a CIS audit still needs. They don't make a host compliant on their own.

@@ -1,0 +1,135 @@
+---
+
+- name: "SSH daemon: check settings"
+  ansible.builtin.assert:
+    that:
+      - item.value is string or item.value is number
+      - item.value is not boolean
+      - item.key | lower not in ['match', 'include']
+    fail_msg: >-
+      Error: '{{ item.key }}' in 'linux_sshd_config' must be a quoted string or a number, and must not be Match or Include.
+      Tip: put multi-valued keywords, Match blocks and other advanced settings in 'linux_sshd_config_dropin_files'.
+    quiet: true
+  loop: "{{ linux_sshd_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: "SSH daemon: check that a drop-in file is not the role's own"
+  ansible.builtin.assert:
+    that: item.file | basename != __linux_sshd_config_file | basename
+    fail_msg: "Error: '{{ item.file }}' in 'linux_sshd_config_dropin_files' has the name of the role's own file. Use another name, or 'linux_sshd_config'."
+    quiet: true
+  loop: "{{ linux_sshd_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+
+- name: "SSH daemon: check that a drop-in file is listed only once"
+  ansible.builtin.assert:
+    that: linux_sshd_config_dropin_files | map(attribute='file') | map('basename') | select('eq', item.file | basename) | length == 1
+    fail_msg: "Error: '{{ item.file | basename }}' is listed more than once in 'linux_sshd_config_dropin_files'."
+    quiet: true
+  loop: "{{ linux_sshd_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+
+- name: "Modprobe: check that the blacklist is a list"
+  ansible.builtin.assert:
+    that:
+      - linux_modprobe_blacklist is sequence
+      - linux_modprobe_blacklist is not string
+    fail_msg: "Error: 'linux_modprobe_blacklist' must be a list."
+    quiet: true
+
+- name: "Sysctl: check params"
+  ansible.builtin.assert:
+    that: item.value is not boolean
+    fail_msg: "Error: '{{ item.key }}' in 'linux_sysctl_params' must not be a boolean. Use a number or a quoted string, such as \"1\"."
+    quiet: true
+  loop: "{{ linux_sysctl_params | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: "Sysctl: check that a drop-in file is not the role's own"
+  ansible.builtin.assert:
+    that: item.file | basename != __linux_sysctl_config_file | basename
+    fail_msg: "Error: '{{ item.file }}' in 'linux_sysctl_config_dropin_files' has the name of the role's own file. Use another name, or 'linux_sysctl_params'."
+    quiet: true
+  loop: "{{ linux_sysctl_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+
+- name: "Sysctl: check that a drop-in file is listed only once"
+  ansible.builtin.assert:
+    that: linux_sysctl_config_dropin_files | map(attribute='file') | map('basename') | select('eq', item.file | basename) | length == 1
+    fail_msg: "Error: '{{ item.file | basename }}' is listed more than once in 'linux_sysctl_config_dropin_files'."
+    quiet: true
+  loop: "{{ linux_sysctl_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+
+- name: "Drop-in files: check the name of a file to upload"
+  ansible.builtin.assert:
+    that: item.file is match('.*[.]conf$')
+    fail_msg: "Error: the name of the drop-in file '{{ item.file }}' must end in '.conf', or it is ignored."
+    quiet: true
+  loop: "{{ linux_sshd_config_dropin_files + linux_sysctl_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+  when: item.state | default('present') != 'absent'
+
+- name: "Drop-in files: check that a file to upload exists"
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.first_found', [item.file], skip=true) | length > 0
+    fail_msg: "Error: the drop-in file '{{ item.file }}' was not found on the control node."
+    quiet: true
+  loop: "{{ linux_sshd_config_dropin_files + linux_sysctl_config_dropin_files }}"
+  loop_control:
+    label: "{{ item.file }}"
+  when: item.state | default('present') != 'absent'
+
+- name: "Swap file: check the path"
+  ansible.builtin.assert:
+    that: linux_swapfile.path is abs
+    fail_msg: "Error: 'linux_swapfile.path' must be an absolute path."
+    quiet: true
+  when: linux_swapfile | length > 0
+
+- name: "Swap file: check that it can be created"
+  when:
+    - linux_swapfile | length > 0
+    - linux_swapfile.state | default('present') != 'absent'
+  block:
+    - name: "Swap file: check the size"
+      ansible.builtin.assert:
+        that: linux_swapfile.size_mb | default(0) | int > 0
+        fail_msg: "Error: 'linux_swapfile.size_mb' must be an integer greater than 0 when 'linux_swapfile.state' is 'present'."
+        quiet: true
+
+    - name: "Swap file: read the filesystem of its directory"
+      ansible.builtin.command:
+        argv: [stat, --file-system, --format=%T, "{{ linux_swapfile.path | dirname }}"]
+      changed_when: false
+      check_mode: false
+      register: __linux_swapfile_fstype
+
+    - name: "Swap file: check the filesystem"
+      ansible.builtin.assert:
+        that: __linux_swapfile_fstype.stdout != "btrfs"
+        fail_msg: "Error: '{{ linux_swapfile.path | dirname }}' is on btrfs, which this role does not support for swap files."
+        quiet: true
+
+    - name: "Swap file: read the file"
+      ansible.builtin.stat:
+        path: "{{ linux_swapfile.path }}"
+        get_checksum: false
+      register: __linux_swapfile_stat
+
+    - name: "Swap file: check the size of the existing file"
+      ansible.builtin.assert:
+        that: >-
+          not __linux_swapfile_stat.stat.exists or
+          __linux_swapfile_stat.stat.size == linux_swapfile.size_mb | int * 1048576
+        fail_msg: |-
+          Error: '{{ linux_swapfile.path }}' exists with a different size.
+          To resize it, apply 'state: absent', then 'state: present' with the new 'size_mb'.
+        quiet: true

@@ -202,3 +202,64 @@
     - name: Sysctl values from the hardening preset are effective
       ansible.builtin.assert:
         that: sysctl_preset.results | map(attribute='stdout') | list == ['0', '0', '0', '0', '1', '1', '2']
+
+    - name: Check that wrong input is refused
+      ansible.builtin.include_tasks: tasks/refused.yml
+      loop:
+        - packages: [nginx]
+          error: Elements value for option 'linux_packages' is of type str
+        - packages: [{ name: nano, state: abssent }]
+          error: "value of state must be one of: present, absent, latest, got: abssent"
+        - packages: [{ nmae: nano }]
+          error: linux_packages.nmae
+        - modules: [br_netfilter]
+          error: Elements value for option 'linux_modprobe_load' is of type str
+        - modules: [{ name: br_netfilter, parms: x }]
+          error: linux_modprobe_load.parms
+        - sshd_files: [50-molecule.conf]
+          error: Elements value for option 'linux_sshd_config_dropin_files' is of type str
+        - sshd_files: [{ file: 50-molecule.conf, state: abssent }]
+          error: "value of state must be one of: present, absent, got: abssent"
+        - sysctl_files: [90-molecule.conf]
+          error: Elements value for option 'linux_sysctl_config_dropin_files' is of type str
+        - sysctl_files: [{ flie: 90-molecule.conf }]
+          error: linux_sysctl_config_dropin_files.flie
+        - swapfile: { size_mb: 128 }
+          error: "missing parameter(s) required by 'size_mb': path"
+        - swapfile: { path: /swapfile, state: abssent }
+          error: "value of state must be one of: present, absent, got: abssent"
+        - swapfile: { path: swapfile, size_mb: 128 }
+          error: "'linux_swapfile.path' must be an absolute path"
+        - swapfile: { path: /swapfile }
+          error: "'linux_swapfile.size_mb' must be an integer greater than 0"
+        - sshd_config: { PasswordAuthentication: false }
+          error: "'PasswordAuthentication' in 'linux_sshd_config' must be a quoted string or a number"
+        - sshd_config: { Match: User root }
+          error: "'Match' in 'linux_sshd_config'"
+        - sshd_files: [{ file: 10-ansible.conf, state: absent }]
+          error: "'10-ansible.conf' in 'linux_sshd_config_dropin_files' has the name of the role's own file"
+        - sysctl_files: [{ file: 90-ansible.conf, state: absent }]
+          error: "'90-ansible.conf' in 'linux_sysctl_config_dropin_files' has the name of the role's own file"
+        - sshd_files: [{ file: 50-molecule.conf }, { file: /tmp/50-molecule.conf, state: absent }]
+          error: "'50-molecule.conf' is listed more than once in 'linux_sshd_config_dropin_files'"
+        - sysctl_files: [{ file: 90-molecule.conf }, { file: 90-molecule.conf, state: absent }]
+          error: "'90-molecule.conf' is listed more than once in 'linux_sysctl_config_dropin_files'"
+        - sshd_files: [{ file: 50-molecule.txt }]
+          error: "'50-molecule.txt' must end in '.conf'"
+        - sysctl_files: [{ file: 90-molecule-missing.conf }]
+          error: "'90-molecule-missing.conf' was not found on the control node"
+        - sysctl_params: { net.ipv4.ip_forward: true }
+          error: "'net.ipv4.ip_forward' in 'linux_sysctl_params' must not be a boolean"
+        - blacklist: pcspkr
+          error: "'linux_modprobe_blacklist' must be a list"
+      loop_control:
+        loop_var: refused
+        label: "{{ refused.error }}"
+
+    - name: Collect installed packages after the refused input
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Refused input changes nothing
+      ansible.builtin.assert:
+        that: "'sl' not in ansible_facts.packages"

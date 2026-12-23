@@ -1,0 +1,85 @@
+---
+argument_specs:
+  main:
+    short_description: Base setup of Linux hosts.
+    options:
+      linux_force_reboot:
+        description: Reboot at the end of the role.
+        type: bool
+        default: false
+
+      linux_packages:
+        description: Packages to install or remove.
+        type: list
+        elements: dict
+        default: []
+        options:
+          name: { type: str, required: true }
+          state: { type: str, choices: [present, absent, latest], default: present }
+
+      linux_remove_snapd:
+        description: Purge snapd and all snaps.
+        type: bool
+        default: false
+
+      linux_hostname:
+        description: Hostname of the host.
+        type: str
+        default: ""
+
+      linux_sshd_config:
+        description: Keywords of sshd.
+        type: dict
+        default: {}
+
+      linux_sshd_config_dropin_files:
+        description: Drop-in files of sshd to upload or remove.
+        type: list
+        elements: dict
+        default: []
+        options:
+          file: { type: str, required: true }
+          state: { type: str, choices: [present, absent], default: present }
+
+      linux_modprobe_load:
+        description: Kernel modules to load.
+        type: list
+        elements: dict
+        default: []
+        options:
+          name: { type: str, required: true }
+          params: { type: str }
+
+      linux_modprobe_blacklist:
+        description: Kernel modules to blacklist.
+        type: list
+        elements: str
+        default: []
+
+      linux_sysctl_params:
+        description: Kernel parameters.
+        type: dict
+        default: {}
+
+      linux_sysctl_config_dropin_files:
+        description: Drop-in files of sysctl to upload or remove.
+        type: list
+        elements: dict
+        default: []
+        options:
+          file: { type: str, required: true }
+          state: { type: str, choices: [present, absent], default: present }
+
+      linux_swapfile:
+        description: Swap file to create or remove.
+        type: dict
+        default: {}
+        required_by:
+          size_mb: [path]
+          mount_opts: [path]
+          state: [path]
+        options:
+          path: { type: str }
+          size_mb: { type: int }
+          mount_opts: { type: str }
+          state: { type: str, choices: [present, absent] }
